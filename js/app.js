@@ -1085,10 +1085,12 @@ class BullSheetApp {
     if (!this.currentGame || this.currentGame.isMatchOver || this.isPausedForNextLeg) return;
     this.vibrate(20);
 
-    if (dart.mult === 3 || dart.score === 50) {
+    if (dart.score === 50 || (dart.number === 25 && dart.mult === 2)) {
+      sound.playBullseye();
+    } else if (dart.mult === 3) {
       sound.playTrebleHit();
     } else if (dart.score === 25) {
-      sound.playBullseye();
+      sound.playDartHit();
     } else {
       sound.playDartHit();
     }
@@ -1158,8 +1160,7 @@ class BullSheetApp {
         }))
       };
 
-      store.saveMatch(matchRecord);
-      this.lastMatchData = matchRecord;
+      this.lastMatchData = store.saveMatch(matchRecord) || matchRecord;
       store.clearActiveMatch();
 
       this.renderSummary(res);
@@ -1180,6 +1181,14 @@ class BullSheetApp {
       if (store.settings.scoreAnnouncements !== 'off') caller.callBust(res.player.name);
       if (this.dartboard) this.dartboard.clearHits();
       this.showBanterToast("💥 Bust! Pub math strikes again!");
+      this.currentGame.finishTurn();
+      this.saveCurrentMatchState();
+      this.updateScoreboard();
+      const nextPlayer = this.currentGame.getActivePlayer();
+      if (nextPlayer) {
+        caller.callTurn(nextPlayer.name);
+        if (nextPlayer.isBot) this.triggerBotTurn(caller.isAudioPlaying() ? 2000 : null);
+      }
       return;
     }
 
@@ -1660,6 +1669,20 @@ class BullSheetApp {
       this.showBanterToast("📸 Match Card PNG Downloaded!");
     });
 
+    document.getElementById('btn-undo-final-dart')?.addEventListener('click', () => {
+      if (!this.currentGame || !this.lastMatchData) return;
+      sound.playClick();
+      const historyUpdated = store.removeMatch(this.lastMatchData.id);
+      this.currentGame.undo();
+      this.lastMatchData = null;
+      this.isPausedForNextLeg = false;
+      document.getElementById('leg-win-celebration-banner')?.remove();
+      this.saveCurrentMatchState();
+      this.updateScoreboard();
+      this.showView('view-game', true);
+      this.showBanterToast(historyUpdated ? '↩️ Final dart undone. Match history updated.' : '↩️ Final dart undone. Saved match history could not be updated.');
+    });
+
     const rematchBtn = document.getElementById('btn-rematch');
     if (rematchBtn) {
       rematchBtn.addEventListener('click', () => {
@@ -1776,7 +1799,7 @@ class BullSheetApp {
           p.id === winner?.id ? '👑 Winner' : '☠️ Knocked Out',
           `${p.lives} / ${this.currentGame.startingLives || 5}`,
           `${p.roundsSurvived || 0}`,
-          `${p.highTurn || (p.turns?.length ? Math.max(0, ...p.turns) : 0)} pts`
+          `${p.highTurn || 0} pts`
         ]);
         break;
 
@@ -1786,9 +1809,9 @@ class BullSheetApp {
           `<strong>${p.name}</strong> ${p.isBot ? '<small>(BOT)</small>' : ''}`,
           p.id === winner?.id ? '🏆 Winner' : 'Runner-up',
           `${p.score} pts`,
-          `${p.turns?.reduce((a, b) => a + (b > 0 ? 1 : 0), 0) || 0} / ${this.currentGame.rounds?.length || 9}`,
-          `${p.scoreHistory ? p.scoreHistory.filter(s => s.halved).length : 0}`,
-          `${p.turns?.length ? Math.max(0, ...p.turns) : 0} pts`
+          `${p.hitsLanded || 0} / ${p.totalDarts || 0}`,
+          `${p.halvedRounds || 0}`,
+          `${p.turnScores?.length ? Math.max(0, ...p.turnScores) : 0} pts`
         ]);
         break;
 
