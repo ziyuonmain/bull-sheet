@@ -90,6 +90,13 @@ export class BotEngine {
         return this.throwDartShanghai(gameInstance, activePlayer, dartIdx);
       case 'around_clock':
         return this.throwDartAroundClock(activePlayer);
+      case 'fuchsjagd': {
+        const { label, mult } = gameInstance.getCurrentTarget();
+        const { missChance, doubleHitChance, trebleHitChance } = this.profile;
+        // A missed single cannot fall back to another hit on the same single.
+        if (mult === 1) return this.simulateAimAt(label, 1 - missChance, 0);
+        return this.simulateAimAt(label, mult === 2 ? doubleHitChance : trebleHitChance);
+      }
       case 'shooter':
         return this.throwDartShooter(gameInstance);
       case 'bobs27':
@@ -340,7 +347,7 @@ export class BotEngine {
   }
 
   // --- Segment Physics & Accuracy Simulation ---
-  simulateAimAt(targetStr, hitProbability) {
+  simulateAimAt(targetStr, hitProbability, wireChance = this.profile.singleChance) {
     const rand = Math.random();
 
     let mult;
@@ -359,6 +366,7 @@ export class BotEngine {
       mult = 1;
       num = 25;
     } else {
+      mult = 1;
       num = parseInt(targetStr.replace('S', ''), 10) || 20;
     }
 
@@ -373,7 +381,7 @@ export class BotEngine {
     }
 
     // 2. Single hit on the targeted number (Missed wire inside/outside)
-    if (rand < hitProbability + this.profile.singleChance) {
+    if (rand < hitProbability + wireChance) {
       if (num === 25) {
         return { number: 25, mult: 1, score: 25, label: '25' };
       }

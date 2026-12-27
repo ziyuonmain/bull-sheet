@@ -30,7 +30,7 @@ export async function loadAndRenderChangelog(containerEl) {
 
 export function parseChangelogMarkdown(markdown) {
   if (!markdown) return '';
-  const versionBlocks = markdown.split(/^##\s+\[/m).slice(1);
+  const versionBlocks = markdown.split(/^##\s+\[/m).slice(1).filter(block => !block.startsWith('Unreleased]'));
   if (versionBlocks.length === 0) return '<p>No releases found.</p>';
 
   const cardsHtml = versionBlocks.map((block, index) => {

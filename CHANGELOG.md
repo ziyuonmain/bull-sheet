@@ -9,6 +9,45 @@ and this project adheres to
 
 ---
 
+## [1.6.0] - 2026-12-27
+
+### Fox Hunt, Roster & Audio Controls
+
+#### Added
+
+- Added Fox Hunt for 2–8 players. Chase the fox around the board, choose a ring
+  and route, and play again with the winner as the fox.
+- Added a roster window for selecting several saved players at once, with search
+  for larger lists. Manage roster lets you rename players directly in the list
+  or remove them.
+- Added separate controls for sound effects, referee voice, and player turn
+  announcements, plus a preview of the selected voice in Settings and matches.
+
+#### Changed
+
+- Matches can now start with one player. Killer, Elimination, and Fox Hunt show
+  when a bot will join automatically.
+- Use Add player for friends and bots, then choose the bot difficulty in the
+  lineup. Bots get editable names based on their difficulty.
+- Choose score calls for each dart, the turn total, both, or neither in X01,
+  Highscore, and Elimination. The turn total is the default on new devices.
+  Other modes skip numeric calls.
+- Moved vibration alongside volume and sound effects. Referee settings collapse
+  when the caller is off.
+- Rules now have bold headings, and Rules and Roster use the same button style.
+- Bob's 27 summaries now compare doubles hit with darts actually thrown.
+
+#### Fixed
+
+- Interrupted referee clips no longer trigger late or overlapping calls.
+- Header icons and labels stay aligned across screen sizes.
+
+#### Removed
+
+- Removed the Quick Add bar in favor of the roster window.
+
+---
+
 ## [1.5.4] - 2026-10-09
 
 ### Bot Skill Level Adjustments

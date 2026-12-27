@@ -1,6 +1,10 @@
 // Human Audio Caller System for BullSheet
 // Uses authentic studio recordings for Russ Bray (Ally Pally), George Noble (PDC Referee), and British Studio Referee.
 
+import { STORAGE_KEY_VOICE_STYLE } from '../storage/stats_store.js';
+
+export const SCORE_MODES = new Set(['x01', 'highscore', 'elimination']);
+
 const CALLER_PACKS = {
   russ_bray: {
     id: 'russ_bray',
@@ -25,8 +29,9 @@ const CALLER_PACKS = {
 export class DartsCaller {
   constructor() {
     this.enabled = true;
+    this.announceTurns = true;
     this.volume = 0.8;
-    this.style = typeof localStorage !== 'undefined' ? (localStorage.getItem('bullsheet_voice_style') || 'russ_bray') : 'russ_bray';
+    this.style = typeof localStorage !== 'undefined' ? (localStorage.getItem(STORAGE_KEY_VOICE_STYLE) || 'russ_bray') : 'russ_bray';
     // Backwards compatibility migration
     if (this.style === 'ally_pally' || !CALLER_PACKS[this.style]) {
       this.style = 'russ_bray';
@@ -106,7 +111,7 @@ export class DartsCaller {
   setStyle(styleId) {
     this.style = CALLER_PACKS[styleId] ? styleId : 'russ_bray';
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('bullsheet_voice_style', this.style);
+      localStorage.setItem(STORAGE_KEY_VOICE_STYLE, this.style);
     }
     this.preloadKeySounds();
   }
@@ -160,7 +165,7 @@ export class DartsCaller {
   }
 
   flushPendingTurn() {
-    if (!this.pendingTurnPlayer) return;
+    if (this.isPlayingAudio || !this.pendingTurnPlayer) return;
     const name = this.pendingTurnPlayer;
     this.pendingTurnPlayer = null;
 
@@ -220,82 +225,50 @@ export class DartsCaller {
       }
     }
 
-    audio.currentTime = 0;
-    try { audio.volume = this.volume; } catch {}
-    this.currentAudio = audio;
-    this.isPlayingAudio = true;
+    const play = (clip, remote = false) => {
+      this.currentAudio = clip;
+      this.isPlayingAudio = true;
+      try { clip.volume = this.volume; } catch {}
 
-    const handleAudioEnd = () => {
-      clearTimeout(this.audioSafetyTimeout);
-      this.isPlayingAudio = false;
-      if (this.currentAudio === audio) {
-        try {
-          audio.onended = null;
-          audio.onerror = null;
-        } catch {}
-      }
-      if (onEnded) {
-        try { onEnded(); } catch (err) { console.warn('Audio onEnded callback error:', err); }
-      }
-      this.flushPendingTurn();
-    };
-
-    audio.onended = handleAudioEnd;
-    audio.onerror = handleAudioEnd;
-
-    // Safety timeout in case browser audio event fails to fire
-    this.audioSafetyTimeout = setTimeout(() => {
-      if (this.isPlayingAudio && this.currentAudio === audio) {
-        handleAudioEnd();
-      }
-    }, 4000);
-
-    const playPromise = audio.play();
-
-    if (playPromise !== undefined) {
-      playPromise.catch((_err) => {
-        // Stream from remote voice pack if local asset not bundled
-        try {
-          const remoteAudio = new Audio(`${pack.remoteUrl}${key}.mp3`);
-          try { remoteAudio.volume = this.volume; } catch {}
-          this.currentAudio = remoteAudio;
-
-          const handleRemoteEnd = () => {
-            clearTimeout(this.audioSafetyTimeout);
-            this.isPlayingAudio = false;
-            if (this.currentAudio === remoteAudio) {
-              try {
-                remoteAudio.onended = null;
-                remoteAudio.onerror = null;
-              } catch {}
-            }
-            if (onEnded) {
-              try { onEnded(); } catch (err) { console.warn('Audio onEnded callback error:', err); }
-            }
-            this.flushPendingTurn();
-          };
-
-          remoteAudio.onended = handleRemoteEnd;
-          remoteAudio.onerror = handleRemoteEnd;
-
-          clearTimeout(this.audioSafetyTimeout);
-          this.audioSafetyTimeout = setTimeout(() => {
-            if (this.isPlayingAudio && this.currentAudio === remoteAudio) {
-              handleRemoteEnd();
-            }
-          }, 5000);
-
-          const remotePromise = remoteAudio.play();
-          if (remotePromise !== undefined) {
-            remotePromise.catch(_e => {
-              console.warn('Audio call error for key:', key, _e);
-              handleRemoteEnd();
-            });
-          }
-        } catch {
-          handleAudioEnd();
+      const finish = (failed = false) => {
+        // A stopped or superseded play can still reject, even for the same cached clip.
+        if (clip.onended !== ended) return;
+        clip.onended = null;
+        clip.onerror = null;
+        clearTimeout(this.audioSafetyTimeout);
+        clip.pause();
+        if (failed && !remote) {
+          play(new Audio(`${pack.remoteUrl}${key}.mp3`), true);
+          return;
         }
-      });
+        this.isPlayingAudio = false;
+        if (onEnded) onEnded();
+        this.flushPendingTurn();
+      };
+      const ended = () => finish();
+      const failed = () => finish(true);
+      clip.onended = ended;
+      clip.onerror = failed;
+      this.audioSafetyTimeout = setTimeout(ended, remote ? 5000 : 4000);
+      clip.currentTime = 0;
+      clip.play()?.catch(failed);
+    };
+    play(audio);
+  }
+
+  announceScore(gameType, frequency, result) {
+    if (!this.enabled || !SCORE_MODES.has(gameType) || frequency === 'off') return;
+    const complete = result.type === 'visit_complete' || result.type === 'turn_end';
+    if (!complete && result.type !== 'dart_recorded') return;
+
+    const dart = result.lastDart ?? result.dart;
+    const callTotal = complete && (frequency === 'total' || frequency === 'both')
+      ? () => this.callScore(result.turnScore)
+      : null;
+    if (dart && (frequency === 'dart' || frequency === 'both')) {
+      this.callSingleDart(dart.effectiveScore ?? dart.score ?? dart.number * dart.mult, dart, callTotal);
+    } else if (callTotal) {
+      callTotal();
     }
   }
 
@@ -379,7 +352,7 @@ export class DartsCaller {
   }
 
   callTurn(playerName) {
-    if (!this.enabled || !playerName) return;
+    if (!this.enabled || !this.announceTurns || !playerName) return;
 
     // Clear any previous queued turn call
     clearTimeout(this.pendingTurnTimeout);
@@ -396,7 +369,7 @@ export class DartsCaller {
   }
 
   _speakTurnUtterance(playerName) {
-    if (!this.enabled || !playerName) return;
+    if (!this.enabled || !this.announceTurns || !playerName) return;
     if (!this.synth || typeof SpeechSynthesisUtterance === 'undefined') return;
 
     try {

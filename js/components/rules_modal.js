@@ -3,9 +3,9 @@ export const GAME_RULES = {
   x01: {
     title: "X01 Darts",
     icon: "🎯",
-    objective: "Reduce your starting score (101, 301, 501, 701, or 901) to exactly zero.",
+    objective: "Count down from your starting score, such as 501, to exactly zero.",
     rules: [
-      "Starting Scores: Choose 101, 301, 501, 701, or 901.",
+      "Starting Score: Each player begins every leg with the score you choose in setup.",
       "Leg Format: First to 1, 3, 5, or 7 legs wins.",
       "In Rules: Straight In (score immediately), Double In (start scoring after a double), or Master In (start scoring after a double or treble).",
       "Out Rules: Double Out (official PDC finish on a double or bullseye), Single Out, or Master Out (finish on double or treble).",
@@ -50,7 +50,7 @@ export const GAME_RULES = {
       "Scoring Hits: Each hit adds the double's value (e.g. hitting two D10s awards 2 × 20 = +40 points).",
       "Miss Penalty: If you miss all 3 darts at the target, the double's value is subtracted from your score (e.g. 0 hits on D20 = -40 points).",
       "Knockout: If your score reaches 0 or falls negative at any point, you are instantly eliminated!",
-      "Highest positive score after Round 21 wins the drill."
+      "Winning: Highest positive score after Round 21 wins the drill."
     ],
     proTip: "Protect your score on high numbers like D16–D20, where missing all 3 darts inflicts massive penalties."
   },
@@ -63,7 +63,7 @@ export const GAME_RULES = {
       "Starting Score: Configurable starting score (0, 40, 50, or 100 points).",
       "Target Hits: All successful hits add points to your cumulative score (Doubles and Trebles multiply score accordingly).",
       "Halving Penalty: If you miss the target with all 3 darts in a round, your total score is cut in half (rounded down).",
-      "The player with the highest total score after the final round wins."
+      "Winning: The player with the highest total score after the final round wins."
     ],
     proTip: "Aim for a safe Single on your first dart to secure your score before risking doubles or trebles."
   },
@@ -75,9 +75,23 @@ export const GAME_RULES = {
       "Sequential Rounds: Play 7 rounds (1 to 7) or the full 20 rounds (1 to 20).",
       "Round Target: Each round, only hits on that round's number score points (Single = 1x, Double = 2x, Treble = 3x).",
       "Shanghai Instant Win: Hitting a Single, Double, and Treble of the active round in the same 3-dart turn wins the match immediately!",
-      "If no Shanghai occurs, the player with the highest aggregate score after all rounds wins."
+      "Winning: If no Shanghai occurs, the player with the highest aggregate score after all rounds wins."
     ],
     proTip: "When aiming for a Shanghai, throw for the Treble first, then the Double, and finish on the large Single bed."
+  },
+  fuchsjagd: {
+    title: "Fox Hunt",
+    icon: "🦊",
+    objective: "The fox tries to complete a lap before any hunter catches up.",
+    rules: [
+      "Bull-off: Throw one dart each at the bull. Select the closest player as the fox in setup. The fox throws first.",
+      "Turns: Take three darts per turn. Only the exact target advances you. After a hit, aim for the next target immediately.",
+      "Starting Targets: Clockwise, the fox starts at D18 and moves to D4. Each hunter starts two spaces back at D20 and moves to D1.",
+      "Escape: The fox escapes after hitting all 20 targets in order. Returning to the start completes the lap.",
+      "Catch: A hunter wins as soon as they close the gap. The winner plays the fox on rematch.",
+      "Variants: Try singles or trebles instead of doubles. Counterclockwise starts the fox on 18 and hunters on 13. Numerical order starts them on 1 and 19."
+    ],
+    proTip: "If the fox is aiming at D4 and you’re one space behind, hit D18 to catch them."
   },
   around_clock: {
     title: "Around the Clock",
@@ -87,7 +101,7 @@ export const GAME_RULES = {
       "Sequential Progression: You must hit targets in order from 1 to 20, then the Bullseye.",
       "Multiplier Leaps: Singles advance you 1 number; Doubles leap forward 2 numbers; Trebles leap forward 3 numbers.",
       "Bullseye Finish: After passing 20, hitting Outer Bull (25) or Inner Bull (50) wins the race.",
-      "First player to hit the Bullseye wins."
+      "Winning: First player to hit the Bullseye wins."
     ],
     proTip: "Take calculated shots at Trebles on easy angles to leap forward 3 numbers in a single throw."
   },
@@ -110,8 +124,8 @@ export const GAME_RULES = {
     rules: [
       "Round Count: Choose between 5, 7, or 10 rounds.",
       "Open Scoring: Throw 3 darts per round at any segment on the board (no bust rules).",
-      "All points scored are added to your running total.",
-      "Highest total score at the end of the final round wins."
+      "Running Total: All points scored are added to your running total.",
+      "Winning: Highest total score at the end of the final round wins."
     ],
     proTip: "Target Treble 20 (60 pts). If your darts are blocking the bed, switch down to Treble 19 (57 pts)."
   },
@@ -122,7 +136,7 @@ export const GAME_RULES = {
     rules: [
       "Targets: Numbers are randomly ordered, with Bull as the final round's target.",
       "Scoring: Only hits on the active target score points (Single = 1 pt, Double = 2 pts, Treble = 3 pts; Outer Bull = 1 pt, Inner Bull = 2 pts).",
-      "Player with the most target points after all rounds wins."
+      "Winning: Player with the most target points after all rounds wins."
     ],
     proTip: "A supreme training routine for developing consistent accuracy across all 20 board sectors."
   }

@@ -1,5 +1,5 @@
 // BullSheet PWA Service Worker (Network-First with Offline Cache Fallback)
-const CACHE_NAME = 'bullsheet-cache-v38';
+const CACHE_NAME = 'bullsheet-cache-v41';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -8,10 +8,13 @@ const ASSETS_TO_CACHE = [
   './css/themes.css',
   './css/animations.css',
   './js/app.js',
+  './js/board_order.js',
   './js/audio/sound_effects.js',
   './js/audio/caller.js',
   './js/storage/stats_store.js',
   './js/bot/bot_engine.js',
+  './js/components/audio_settings.js',
+  './js/components/roster_modal.js',
   './js/components/rules_modal.js',
   './js/components/checkout.js',
   './js/components/dartboard.js',
@@ -27,6 +30,7 @@ const ASSETS_TO_CACHE = [
   './js/games/killer.js',
   './js/games/elimination.js',
   './js/games/around_clock.js',
+  './js/games/fuchsjagd.js',
   './js/games/bobs27.js',
   './js/components/match_card.js',
   './icons/icon.svg',

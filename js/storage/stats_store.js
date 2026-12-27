@@ -1,8 +1,13 @@
 // LocalStorage state & stats store for BullSheet
-const STORAGE_KEY_STATS = 'bullsheet_stats_v1';
-const STORAGE_KEY_SETTINGS = 'bullsheet_settings_v1';
-const STORAGE_KEY_PLAYERS = 'bullsheet_saved_roster_v2';
-const STORAGE_KEY_ACTIVE_MATCH = 'bullsheet_active_match_v1';
+export const isLocalPreview = ['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname)
+  && new URLSearchParams(location.search).get('preview') === '1';
+const prefix = isLocalPreview ? 'bullsheet_preview_' : 'bullsheet_';
+const STORAGE_KEY_STATS = prefix + 'stats_v1';
+const STORAGE_KEY_SETTINGS = prefix + 'settings_v1';
+const STORAGE_KEY_PLAYERS = prefix + 'saved_roster_v2';
+const STORAGE_KEY_ACTIVE_MATCH = prefix + 'active_match_v1';
+export const STORAGE_KEY_VOICE_STYLE = prefix + 'voice_style';
+export const PARTY_MODES = ['killer', 'elimination', 'shanghai', 'shooter', 'highscore', 'around_clock', 'fuchsjagd'];
 
 class StatsStore {
   constructor() {
@@ -11,30 +16,49 @@ class StatsStore {
     this.history = this.loadHistory();
   }
 
+  async seedPreview() {
+    // An empty saved roster also counts as initialized if the user removed everyone.
+    if (!isLocalPreview || localStorage.getItem(STORAGE_KEY_PLAYERS) !== null ||
+        this.history.length || this.loadActiveMatchState()) return;
+
+    const response = await fetch('./scripts/preview-data.json');
+    if (!response.ok) throw new Error('Could not load preview data');
+    const { roster, matches } = await response.json();
+    const now = Date.now();
+    for (const { hoursAgo, gameType, players } of matches) {
+      this.saveMatch({
+        id: 'preview_' + hoursAgo,
+        date: new Date(now - hoursAgo * 3600000).toISOString(),
+        gameType,
+        players
+      });
+    }
+    this.saveRoster(roster.map((name, i) => ({
+      id: 'preview_player_' + i, name, avatar: '👤', created: now - 30 * 86400000
+    })));
+  }
+
   loadSettings() {
+    const defaults = {
+      theme: 'bullsheet',
+      sound: true,
+      voice: true,
+      sarcasm: true,
+      volume: 0.8,
+      inputMode: 'dartboard',
+      vibration: true,
+      announceTurns: true,
+      scoreAnnouncements: 'total'
+    };
     try {
-      const saved = localStorage.getItem(STORAGE_KEY_SETTINGS);
-      return saved ? JSON.parse(saved) : {
-        theme: 'bullsheet',
-        sound: true,
-        voice: true,
-        sarcasm: true,
-        volume: 0.8,
-        inputMode: 'dartboard',
-        vibration: true,
-        announceTurnTotal: false
-      };
+      const { announceTurnTotal, ...saved } = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS)) || {};
+      // Earlier versions always called each dart and optionally added the visit total.
+      if (saved.scoreAnnouncements === undefined && typeof announceTurnTotal === 'boolean') {
+        saved.scoreAnnouncements = announceTurnTotal ? 'both' : 'dart';
+      }
+      return { ...defaults, ...saved };
     } catch {
-      return {
-        theme: 'bullsheet',
-        sound: true,
-        voice: true,
-        sarcasm: true,
-        volume: 0.8,
-        inputMode: 'dartboard',
-        vibration: true,
-        announceTurnTotal: false
-      };
+      return defaults;
     }
   }
 
@@ -109,6 +133,12 @@ class StatsStore {
         gameType: matchData.gameType || 'x01',
         players: (matchData.players || []).map(p => {
           const totalDarts = p.stats?.totalDarts || p.totalDartsThrown || 0;
+          if (matchData.gameType === 'fuchsjagd') {
+            return {
+              name: p.name, isBot: !!p.isBot, won: !!p.won,
+              stats: { totalDarts, isFox: !!p.stats?.isFox, hits: p.stats?.hits || 0 }
+            };
+          }
           const totalScore = p.stats?.totalScore || p.totalScoreScored || p.score || 0;
           const highTurn = p.stats?.highTurn || p.highTurn || (p.turns && p.turns.length ? Math.max(0, ...p.turns) : 0);
           const count180 = p.stats?.count180 || p.count180 || (p.turns ? p.turns.filter(t => t === 180).length : 0);
@@ -176,7 +206,7 @@ class StatsStore {
     // Filter by Game Mode
     if (modeFilter && modeFilter !== 'all') {
       if (modeFilter === 'party') {
-        matches = matches.filter(m => ['killer', 'elimination', 'shanghai', 'shooter', 'highscore', 'around_clock'].includes(m.gameType));
+        matches = matches.filter(m => PARTY_MODES.includes(m.gameType));
       } else {
         matches = matches.filter(m => m.gameType === modeFilter);
       }
@@ -262,6 +292,7 @@ class StatsStore {
       elimination: 'Elimination',
       shanghai: 'Shanghai',
       around_clock: 'Clock',
+      fuchsjagd: 'Fox Hunt',
       highscore: 'Highscore',
       shooter: 'Shooter'
     };
@@ -275,9 +306,8 @@ class StatsStore {
 
     let mostPlayedPartyGame = '—';
     let maxPartyCount = 0;
-    const partyModes = ['killer', 'elimination', 'shanghai', 'shooter', 'highscore', 'around_clock'];
     for (const [mKey, cnt] of Object.entries(modeCounts)) {
-      if (partyModes.includes(mKey) && cnt > maxPartyCount) {
+      if (PARTY_MODES.includes(mKey) && cnt > maxPartyCount) {
         maxPartyCount = cnt;
         mostPlayedPartyGame = `${modeNames[mKey] || mKey} (${cnt}x)`;
       }

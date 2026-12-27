@@ -30,7 +30,7 @@ bull-sheet/
 │   ├── audio/                  # Audio caller and procedural sound effects
 │   ├── bot/                    # Tactical AI engine and skill profiles
 │   ├── components/             # Dartboard, Keypad, Scoreboard, Match Card
-│   ├── games/                  # Modular game engines (10 modes)
+│   ├── games/                  # Modular game engines (11 modes)
 │   └── storage/                # LocalStorage management and import/export
 └── tests/
     ├── unit/                   # Native Node.js unit tests (0 dependencies)
@@ -90,6 +90,7 @@ tests/
 │   ├── x01.test.js            # X01 scoring, Double In/Out, Sets & Legs, busts, and undo
 │   ├── cricket.test.js        # Standard & Cutthroat Cricket, 3-mark closures, MPR
 │   ├── party_games.test.js    # Killer, Elimination, Shanghai, Around the Clock, Bob's 27
+│   ├── fuchsjagd.test.js      # Fox Hunt targets, catches, escapes, and undo
 │   ├── bot_engine.test.js     # 5 bot difficulty profiles, accuracy scaling, dart simulation
 │   ├── checkout.test.js       # Complete 170-to-2 checkout paths & bogey number detection
 │   ├── stats_store.test.js    # LocalStorage persistence, lifetime stats, JSON import/export
@@ -97,7 +98,11 @@ tests/
 │   ├── changelog.test.js      # CHANGELOG.md markdown structure & parser verification
 │   └── integrity.test.js      # Static assets (audio/icons) & Service Worker cache validation
 └── e2e/
-    └── e2e.test.js            # Playwright headless browser E2E flow tests
+    ├── e2e.test.js            # Playwright headless browser E2E flow tests
+    ├── solo.test.js           # One-player matches and automatic bot opponents
+    ├── roster.test.js         # Player selection and roster management
+    ├── audio.test.js          # Audio settings and score announcements
+    └── fuchsjagd.test.js      # Fox Hunt matches
 ```
 
 When adding new game modes or components, please add corresponding unit tests in `tests/`.

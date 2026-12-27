@@ -132,6 +132,12 @@ body.in-game-view .app-header {
 }
 
 .nav-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  white-space: nowrap;
   background: transparent;
   border: 1px solid transparent;
   color: var(--text-secondary);
@@ -141,6 +147,20 @@ body.in-game-view .app-header {
   border-radius: var(--border-radius-sm);
   cursor: pointer;
   transition: all 0.2s ease;
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .nav-tabs {
+    gap: 4px;
+  }
+
+  .nav-tab-btn {
+    flex-direction: column;
+    gap: 2px;
+    min-width: 80px;
+    padding: 6px 8px;
+    font-size: 0.88rem;
+  }
 }
 
 .nav-tab-btn:hover {
@@ -311,28 +331,54 @@ body.in-game-view .app-header {
 .roster-actions-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  width: 100%;
-  padding-top: 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  box-sizing: border-box;
 }
 
-.roster-actions-left, .roster-actions-right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+#opponent-hint {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+
+.btn-add-player:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btn-save-to-roster[hidden] {
+  display: none;
+}
+
+@media (min-width: 601px) {
+  .roster-item {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .roster-top-row,
+  .roster-actions-row {
+    display: contents;
+  }
+}
+
+@media (max-width: 380px) {
+  #view-setup {
+    padding-inline: 6px;
+  }
+
+  .roster-top-row {
+    gap: 4px;
+  }
 }
 
 .roster-drag-handle {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   flex-shrink: 0;
   color: var(--text-secondary);
   font-size: 1.3rem;
@@ -371,7 +417,7 @@ body.in-game-view .app-header {
 }
 
 .player-name-input {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   width: 100%;
   background: var(--bg-secondary);
@@ -381,55 +427,31 @@ body.in-game-view .app-header {
   border-radius: var(--border-radius-sm);
   font-size: 1rem;
   font-weight: 600;
-  min-height: 40px;
+  min-height: 44px;
   box-sizing: border-box;
 }
 
-.roster-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.btn-toggle-bot {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  color: var(--text-secondary);
-  padding: 8px 12px;
-  border-radius: var(--border-radius-sm);
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-toggle-bot.active {
-  background: #3b82f6;
-  color: #fff;
-  border-color: #60a5fa;
-}
-
 .bot-profile-select {
+  min-width: 0;
+  flex: 0 0 158px;
+  width: 158px;
   background: var(--bg-secondary);
   color: var(--text-primary);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-sm);
   padding: 8px 10px;
   font-size: 0.85rem;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .btn-remove-player {
   background: rgba(239, 68, 68, 0.2);
   color: var(--accent-red);
   border: none;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   flex-shrink: 0;
   border-radius: var(--border-radius-sm);
   font-weight: 800;
@@ -441,22 +463,31 @@ body.in-game-view .app-header {
 }
 
 .btn-save-to-roster {
-  min-height: 40px;
-  padding: 8px 12px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  color: var(--text-secondary);
-  border-radius: var(--border-radius-sm);
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--accent-gold);
+  border-radius: var(--border-radius-sm);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-save-to-roster:hover {
+  background: var(--accent-gold);
+  color: var(--bg-primary);
 }
 
 .btn-add-player {
   width: 100%;
+  min-height: 44px;
   background: var(--bg-tertiary);
   border: 2px dashed var(--border-color);
   color: var(--text-secondary);
@@ -468,7 +499,7 @@ body.in-game-view .app-header {
   transition: all 0.2s ease;
 }
 
-.btn-add-player:hover {
+.btn-add-player:enabled:hover {
   color: var(--accent-gold);
   border-color: var(--accent-gold);
 }
@@ -1581,25 +1612,37 @@ body.in-game-view .app-header {
   margin: 12px 0;
 }
 
-/* ---------------- RULES MODAL & PILLS ---------------- */
-.btn-rules-pill {
-  background: rgba(59, 130, 246, 0.18);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.4);
-  font-weight: 700;
-  font-size: 0.85rem;
-  padding: 6px 12px;
-  border-radius: 20px;
-  cursor: pointer;
+/* ---------------- RULES MODAL ---------------- */
+.ctrl-btn.setup-modal-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  transition: all 0.2s ease;
+  min-height: 44px;
+  padding: 5px 10px;
+  font-size: 0.82rem;
+  line-height: 1;
+  border-radius: 6px;
 }
 
-.btn-rules-pill:hover {
-  background: rgba(59, 130, 246, 0.3);
-  color: #93c5fd;
+@media (hover: hover) {
+  .setup-modal-btn:hover {
+    border-color: var(--text-secondary);
+  }
+}
+
+.setup-modal-btn:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 3px;
+}
+
+.setup-modal-btn:active {
+  background: var(--bg-primary);
+}
+
+.rules-list-items strong {
+  color: var(--text-primary);
+  font-weight: 700;
 }
 
 .rules-modal-content {
@@ -1607,6 +1650,15 @@ body.in-game-view .app-header {
   max-height: 85vh;
   overflow-y: auto;
   text-align: left;
+}
+
+.rules-modal-header {
+  padding-right: 40px;
+}
+
+.rules-modal-content button {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .rules-objective-box {
@@ -2057,73 +2109,6 @@ body.in-game-view .app-header {
   transform: scale(0.94);
   background: var(--accent-gold) !important;
   color: #12151b !important;
-}
-
-/* ---------------- SAVED PLAYERS QUICK BAR & CHIPS ---------------- */
-.saved-roster-quick-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--bg-tertiary);
-  padding: 8px 12px;
-  border-radius: var(--border-radius-sm);
-  border: 1px solid var(--border-color);
-  margin-bottom: 8px;
-  overflow-x: auto;
-}
-
-.quick-roster-label {
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--text-muted);
-  letter-spacing: 0.8px;
-  white-space: nowrap;
-}
-
-.roster-chips-container {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap; /* No horizontal scroll */
-}
-
-.roster-chip-btn {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 16px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.2s ease;
-}
-
-.roster-chip-btn:hover {
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
-}
-
-.roster-chip-btn.in-lineup {
-  background: rgba(16, 185, 129, 0.2);
-  border-color: #10b981;
-  color: #34d399;
-}
-
-.btn-save-to-roster {
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  color: var(--accent-gold);
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.btn-save-to-roster:hover {
-  background: var(--accent-gold);
-  color: #12151b;
 }
 
 /* ---------------- LOGO / BRAND CLICKABLE STYLING ---------------- */
@@ -2775,6 +2760,7 @@ button.brand-logo .brand-tagline {
 
 .btn-github-link {
   display: flex;
+  min-height: 44px;
   align-items: center;
   gap: 6px;
   background: var(--bg-tertiary);
@@ -2794,11 +2780,13 @@ button.brand-logo .brand-tagline {
   background: var(--bg-primary);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 700px) {
   .btn-github-link .github-text {
     display: none;
   }
   .btn-github-link {
+    min-width: 44px;
+    justify-content: center;
     padding: 6px 8px;
   }
 }
@@ -3277,39 +3265,6 @@ button.brand-logo .brand-tagline {
   animation: next-player-pulse 1.6s infinite alternate;
 }
 
-/* Left-aligned Checkbox Option Row for Settings */
-.checkbox-option-row {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 10px !important;
-  margin-top: 14px !important;
-  text-align: left !important;
-  width: 100% !important;
-}
-
-.checkbox-option-row input[type="checkbox"] {
-  width: 18px !important;
-  height: 18px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  cursor: pointer !important;
-  accent-color: var(--accent-gold) !important;
-  flex-shrink: 0 !important;
-}
-
-.checkbox-option-row label {
-  font-size: 0.95rem !important;
-  font-weight: 500 !important;
-  color: var(--text-primary) !important;
-  cursor: pointer !important;
-  margin: 0 !important;
-  user-select: none !important;
-  text-align: left !important;
-}
-
-
 /* ---------------- NATIVE MOBILE SMARTPHONE STYLESHEET (<= 600px) ---------------- */
 @media (max-width: 600px) {
   /* Prevent horizontal bouncing & enable native touch scrolling */
@@ -3461,46 +3416,6 @@ button.brand-logo .brand-tagline {
     display: none !important;
   }
 
-  .nav-tabs {
-    gap: 2px;
-    background: var(--bg-tertiary);
-    padding: 2px;
-    border-radius: 8px;
-    display: flex;
-    flex-shrink: 0;
-  }
-
-  .nav-tab-btn {
-    padding: 6px 10px;
-    border-radius: 6px;
-    white-space: nowrap;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-  }
-
-  .tab-icon {
-    font-size: 1rem;
-  }
-
-  .tab-label {
-    font-size: 0.76rem;
-  }
-
-  /* On narrow smartphone screens (<= 380px), switch to icon-only navigation */
-  @media (max-width: 380px) {
-    .tab-label {
-      display: none;
-    }
-    .nav-tab-btn {
-      padding: 6px 12px;
-    }
-    .tab-icon {
-      font-size: 1.15rem;
-    }
-  }
-
   /* Hide control button text on mobile to guarantee zero overflow */
   .ctrl-text {
     display: none !important;
@@ -3511,12 +3426,6 @@ button.brand-logo .brand-tagline {
     font-size: 0.88rem !important;
     min-width: 32px;
     justify-content: center;
-  }
-
-  .voice-select-compact {
-    max-width: 90px !important;
-    padding: 4px 6px !important;
-    font-size: 0.72rem !important;
   }
 
   /* 2. In-Game Controls Toolbar: Single Slim Strip */
@@ -3562,14 +3471,6 @@ button.brand-logo .brand-tagline {
   #btn-toggle-input-mode {
     font-size: 0.74rem;
     padding: 6px 8px;
-  }
-
-  #game-voice-select {
-    max-width: 108px;
-    padding: 4px 6px !important;
-    font-size: 0.75rem !important;
-    min-height: 32px;
-    border-radius: 6px;
   }
 
   #btn-end-game {
@@ -3926,21 +3827,6 @@ button.brand-logo .brand-tagline {
     box-sizing: border-box;
   }
 
-  .saved-roster-quick-bar {
-    margin-top: 6px;
-    gap: 4px;
-  }
-
-  .quick-roster-label {
-    font-size: 0.68rem;
-  }
-
-  .roster-chip-btn {
-    padding: 4px 8px;
-    font-size: 0.72rem;
-    border-radius: 12px;
-  }
-
   .roster-item {
     padding: 8px 10px;
     gap: 6px;
@@ -3957,21 +3843,18 @@ button.brand-logo .brand-tagline {
     border-radius: 6px;
   }
 
-  .btn-save-to-roster,
-  .btn-toggle-bot,
-  .btn-remove-player {
-    padding: 4px 8px;
-    font-size: 0.72rem;
-    border-radius: 6px;
+  .btn-save-to-roster span {
+    display: none;
   }
 
   .bot-profile-select {
+    flex: 1 1 auto;
     padding: 4px 6px;
     font-size: 0.72rem;
   }
 
   .btn-add-player {
-    padding: 10px;
+    padding: 8px 4px;
     font-size: 0.85rem;
     margin-top: 8px;
     border-radius: 8px;
@@ -4267,18 +4150,6 @@ button.brand-logo .brand-tagline {
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
-.btn-roster-compact {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  padding: 5px 10px !important;
-  font-size: 0.82rem !important;
-  line-height: 1 !important;
-  border-radius: 6px !important;
-}
-
-
 /* Mobile Bottom Nav Hidden by default on Desktop & Tablets (> 600px) */
 .mobile-bottom-nav {
   display: none;
@@ -4292,8 +4163,8 @@ button.brand-logo .brand-tagline {
   justify-content: center;
   align-items: center;
   gap: 5px;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-sm);
@@ -4900,4 +4771,579 @@ button.brand-version-badge:active {
 
 .brand-version-badge:active {
   transform: scale(0.95);
+}
+
+/* Fox Hunt */
+.game-mode-card[data-mode="fuchsjagd"] {
+  font: inherit;
+  color: var(--text-primary);
+}
+
+#fox-setup-hint,
+.fox-position span {
+  color: var(--text-secondary);
+}
+
+#fox-setup-hint {
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}
+
+#setup-fuchsjagd-options .option-group:last-of-type {
+  grid-column: 1 / -1;
+}
+
+#setup-fuchsjagd-options select {
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.scoreboard-fox {
+  overflow-wrap: anywhere;
+}
+
+.scoreboard-fox .pill-stat {
+  flex-shrink: 0;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.fox-aim,
+.fox-position {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fox-aim {
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 0;
+  font-weight: 600;
+}
+
+#btn-fox-hit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+}
+
+#btn-fox-hit:disabled {
+  border-color: var(--border-color);
+  cursor: default;
+}
+
+.fox-target {
+  font: 900 clamp(2.4rem, 9vw, 5rem)/1.1 var(--font-mono);
+  color: var(--accent-gold);
+}
+
+.scoreboard-fox .hero-turn-darts {
+  justify-content: center;
+}
+
+.scoreboard-fox .dart-slot:not(.filled) {
+  color: var(--text-secondary);
+}
+
+#view-game:has(.scoreboard-fox) :is(button, select) {
+  min-width: 44px;
+  min-height: 44px !important;
+}
+
+#view-game:has(.scoreboard-fox) .game-controls-left {
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  #view-game:has(.scoreboard-fox) {
+    padding: 4px 0 16px;
+  }
+
+  #view-game:has(.scoreboard-fox) .pro-dart-numpad {
+    padding: 8px;
+  }
+
+  .fox-aim {
+    flex-wrap: nowrap;
+    font-size: 0.9rem;
+  }
+
+  .fox-target {
+    min-width: 3ch;
+  }
+
+  #btn-fox-hit {
+    flex-shrink: 0;
+  }
+}
+
+.fox-position {
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.fox-position strong {
+  font: 800 1.25rem var(--font-mono);
+}
+
+/* Settings page and in-match controls share the same rows. */
+.settings-layout {
+  gap: 16px;
+  text-align: left;
+}
+
+.settings-layout .setup-options-panel {
+  container-type: inline-size;
+  margin-top: 0;
+  min-width: 0;
+}
+
+.audio-controls {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.settings-field,
+.volume-control,
+.audio-toggle {
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.settings-field {
+  display: grid;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.settings-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-sm);
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  font-size: 1rem;
+}
+
+.volume-control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.volume-value {
+  color: var(--accent-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.volume-control input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 44px;
+  accent-color: var(--accent-gold);
+  cursor: pointer;
+}
+
+.audio-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  border-top: 1px solid var(--border-color);
+  cursor: pointer;
+}
+
+.audio-toggle small,
+.score-options p {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.audio-toggle:has(small) {
+  padding-top: 8px;
+}
+
+.audio-toggle input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.audio-toggle input::before,
+.audio-toggle input::after {
+  content: "";
+  position: absolute;
+  border-radius: 20px;
+}
+
+.audio-toggle input::before {
+  inset: 10px 0;
+  background: var(--text-secondary);
+}
+
+.audio-toggle input::after {
+  inset: 13px 23px 13px 3px;
+  background: var(--bg-primary);
+}
+
+.audio-toggle input:checked::before {
+  background: var(--accent-gold);
+}
+
+.audio-toggle input:checked::after {
+  transform: translateX(20px);
+}
+
+.settings-layout .referee-title {
+  margin-bottom: 0 !important;
+}
+
+.referee-title .audio-toggle {
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  border: 0;
+}
+
+.voice-picker {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 8px 0 20px;
+}
+
+.voice-picker label {
+  flex: 1;
+}
+
+.voice-picker .preview-voice {
+  min-width: 44px;
+  min-height: 44px;
+  gap: 4px;
+}
+
+.preview-voice:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.announcements-title {
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.score-options {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+}
+
+.settings-about p {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.about-links .ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  min-height: 44px;
+}
+
+.about-links .ctrl-btn:hover,
+.preview-voice:enabled:hover {
+  border-color: var(--accent-gold);
+}
+
+@container (max-width: 270px) {
+  .preview-voice span {
+    display: none;
+  }
+}
+
+@container (min-width: 460px) {
+  .settings-field,
+  .volume-control {
+    grid-template-columns: 36cqi minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .volume-control {
+    grid-template-columns: 36cqi minmax(0, 1fr) 48px;
+    margin-bottom: 4px;
+  }
+
+  .volume-control input {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .volume-value {
+    text-align: right;
+  }
+
+  .score-options p {
+    margin-left: 36cqi;
+  }
+}
+
+#modal-settings .modal-content {
+  gap: 12px;
+  padding: 18px;
+  max-width: 560px;
+}
+
+#modal-settings .setup-options-panel {
+  padding: 14px;
+}
+
+#modal-settings .modal-title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 48px;
+}
+
+#modal-settings .modal-top-close-btn {
+  width: 44px;
+  height: 44px;
+}
+
+#modal-settings .modal-btn {
+  min-height: 44px;
+}
+
+@media (max-width: 600px) {
+  #modal-settings .modal-content {
+    padding: 14px;
+  }
+}
+
+/* Saved-player picker */
+.roster-dialog {
+  position: fixed;
+  margin: auto;
+  text-align: left;
+  color: var(--text-primary);
+  padding: clamp(14px, 4vw, 24px);
+  max-height: 90dvh;
+  gap: 12px;
+}
+
+.roster-dialog:not([open]),
+.roster-dialog [hidden],
+.roster-dialog.editing > :is(.roster-summary, #roster-search, #roster-manager-list, #roster-create, .modal-actions) {
+  display: none;
+}
+
+.roster-dialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+  backdrop-filter: blur(6px);
+}
+
+.roster-dialog > * {
+  flex-shrink: 0;
+}
+
+.roster-dialog .modal-title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 48px;
+}
+
+.roster-dialog button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.roster-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+#roster-extra:not(:empty) {
+  display: block;
+  margin-top: 4px;
+}
+
+#roster-count {
+  color: var(--accent-gold);
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#roster-manager-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 1;
+  min-height: 60px;
+  max-height: 46vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.roster-choice {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 2px 12px 2px 4px;
+  background: var(--bg-tertiary);
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-sm);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.roster-choice input[type="checkbox"] {
+  flex: none;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: inherit;
+}
+
+.roster-choice input[type="checkbox"]::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--text-secondary);
+  border-radius: 5px;
+  text-align: center;
+  font: bold 15px/16px var(--font-family);
+}
+
+.roster-choice input[type="checkbox"]:checked::before {
+  content: "✓";
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+  color: var(--bg-primary);
+}
+
+.roster-choice:has(:checked) {
+  background: var(--bg-primary);
+  border-color: var(--accent-gold);
+}
+
+.roster-choice:has(:disabled) {
+  cursor: default;
+  opacity: 0.55;
+}
+
+div.roster-choice {
+  padding: 2px 4px;
+  cursor: default;
+}
+
+.roster-choice input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-sm);
+  background: var(--bg-primary);
+  color: inherit;
+  font: inherit;
+  cursor: text;
+}
+
+.roster-choice button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--accent-gold);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.roster-choice .roster-remove {
+  color: var(--accent-red);
+}
+
+#roster-search,
+#inp-new-roster-name {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: var(--border-radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+#roster-editor:not([hidden]) {
+  display: grid;
+  gap: 12px;
+}
+
+.roster-dialog p {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+#roster-manager-list p {
+  margin: auto;
+}
+
+.roster-dialog .btn-modal-next {
+  color: var(--bg-primary);
+}
+
+.roster-dialog .modal-btn {
+  flex-basis: auto;
+  padding: 10px 6px;
 }

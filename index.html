@@ -32,7 +32,7 @@
           <div class="brand-text-wrap">
             <div class="brand-title-row">
               <span class="brand-title">BullSheet</span>
-              <a href="https://github.com/ziyuonmain/bull-sheet/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="brand-version-badge" id="btn-header-version" title="Version 1.5.4 • View Changelog on GitHub">v1.5.4</a>
+              <a href="https://github.com/ziyuonmain/bull-sheet/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="brand-version-badge" id="btn-header-version" title="Version 1.6.0 • View Changelog on GitHub">v1.6.0</a>
             </div>
             <span class="brand-tagline">Because pub math is total bull-sheet.</span>
           </div>
@@ -74,7 +74,7 @@
         <div class="setup-options-panel">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <h2 class="setup-section-title" style="margin:0;">Game Mode</h2>
-            <button id="btn-rules-setup" class="ctrl-btn btn-rules-pill" type="button">📋 Rules</button>
+            <button id="btn-rules-setup" class="ctrl-btn setup-modal-btn" type="button"><span>📋</span> Rules</button>
           </div>
           
           <div class="game-modes-grid">
@@ -128,6 +128,11 @@
               <span class="mode-title">Bob's 27</span>
               <span class="mode-desc">Double training drill</span>
             </div>
+            <button type="button" class="game-mode-card" data-mode="fuchsjagd">
+              <span class="mode-icon">🦊</span>
+              <span class="mode-title">Fox Hunt</span>
+              <span class="mode-desc">Chase the fox</span>
+            </button>
           </div>
         </div>
 
@@ -222,6 +227,30 @@
             </div>
           </div>
 
+          <div id="setup-fuchsjagd-options" class="options-row" style="display: none;">
+            <div class="option-group">
+              <label for="opt-fox">Fox (bull-off winner)</label>
+              <select id="opt-fox"></select>
+            </div>
+            <div class="option-group">
+              <label for="opt-fox-ring">Target ring</label>
+              <select id="opt-fox-ring">
+                <option value="1">Singles</option>
+                <option value="2" selected>Doubles</option>
+                <option value="3">Trebles</option>
+              </select>
+            </div>
+            <div class="option-group">
+              <label for="opt-fox-route">Route</label>
+              <select id="opt-fox-route">
+                <option value="clockwise">Clockwise</option>
+                <option value="counterclockwise">Counterclockwise</option>
+                <option value="numerical">Numerical (1–20)</option>
+              </select>
+            </div>
+            <p id="fox-setup-hint"></p>
+          </div>
+
           <!-- Party Options (Killer / Elimination / Shanghai) -->
           <div id="setup-party-options" class="options-row" style="display: none;">
             <div class="option-group">
@@ -249,25 +278,18 @@
               <h2 class="setup-section-title" style="margin: 0;">Match Lineup</h2>
               <span class="lineup-count-pill">1–8 Players</span>
             </div>
-            <button id="btn-open-roster-manager" class="ctrl-btn btn-roster-compact" type="button" title="Manage Saved Roster">
+            <button id="btn-open-roster-manager" class="ctrl-btn setup-modal-btn" type="button" title="Select saved players" aria-haspopup="dialog" aria-controls="modal-roster-manager">
               <span>👥</span>
               <span class="roster-btn-text">Roster</span>
             </button>
-          </div>
-
-          <!-- Quick-Add Saved Friends Pills -->
-          <div class="saved-roster-quick-bar">
-            <span class="quick-roster-label">QUICK ADD:</span>
-            <div id="saved-roster-chips" class="roster-chips-container">
-              <!-- Populated via JS -->
-            </div>
           </div>
 
           <div id="setup-player-list" class="roster-list" style="margin-top: 12px;">
             <!-- Populated via JS -->
           </div>
 
-          <button id="btn-add-player" class="btn-add-player" type="button">+ Add New Player Field</button>
+          <p id="opponent-hint" hidden>A Casual bot will join you unless you add another player.</p>
+          <button id="btn-add-player" class="btn-add-player" type="button">+ Add player</button>
         </div>
 
         <!-- Start Game Button -->
@@ -405,10 +427,10 @@
 
     <!-- 5. SETTINGS VIEW -->
     <main id="view-settings" class="app-view">
-      <div class="setup-container">
+      <div class="setup-container settings-layout">
         <div class="setup-options-panel">
           <h2 class="setup-section-title">Appearance</h2>
-          <div class="option-group">
+          <div class="settings-field">
             <label for="setting-theme">Theme</label>
             <select id="setting-theme">
               <option value="bullsheet" selected>🐂 Pub Chalkboard</option>
@@ -419,62 +441,19 @@
           </div>
         </div>
 
-        <div class="setup-options-panel">
-          <h2 class="setup-section-title">Audio</h2>
-          <div class="option-group">
-            <label for="setting-audio-mode">Audio Mode</label>
-            <select id="setting-audio-mode">
-              <option value="muted">🔇 Mute</option>
-              <option value="sound_only">🔊 SFX Only</option>
-              <option value="ref_voice" selected>🗣️ Ref Voice</option>
-            </select>
-          </div>
-          <div id="settings-volume-group" class="option-group" style="margin-top: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <label for="setting-volume" style="margin: 0; font-size: 0.95rem; font-weight: 500;">Master Volume</label>
-              <span id="setting-volume-label" style="font-size: 0.85rem; color: var(--accent-gold); font-weight: 600;">80%</span>
-            </div>
-            <input type="range" id="setting-volume" min="0" max="100" value="80" style="width: 100%; cursor: pointer; accent-color: var(--accent-gold);" />
-          </div>
-          <div id="settings-ref-voice-group">
-            <div class="option-group" style="margin-top: 14px;">
-              <label for="setting-voice-style">Referee Voice</label>
-              <select id="setting-voice-style">
-                <option value="russ_bray" selected>🎙️ Russ Bray</option>
-                <option value="george_noble">👨‍⚖️ George Noble</option>
-                <option value="british_ref">🎩 British Referee</option>
-              </select>
-            </div>
-            <div class="checkbox-option-row" style="margin-top: 10px;">
-              <input type="checkbox" id="setting-announce-total" />
-              <label for="setting-announce-total">Call 3-Dart Total Score (e.g. "180!")</label>
-            </div>
-            <div style="margin-top: 14px; display: flex; gap: 10px;">
-              <button id="btn-test-voice" class="ctrl-btn" type="button">🗣️ Test "180"</button>
-              <button id="btn-test-26" class="ctrl-btn" type="button">🗣️ Test "26"</button>
-            </div>
-          </div>
-        </div>
+        <div id="settings-audio" class="audio-controls"></div>
 
-        <div class="setup-options-panel">
-          <h2 class="setup-section-title">About &amp; Version</h2>
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-            <span style="font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">BullSheet</span>
-            <a href="https://github.com/ziyuonmain/bull-sheet/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="brand-version-badge" title="View Changelog on GitHub">v1.5.4</a>
-          </div>
-          <p style="color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px; font-size: 0.9rem;">
-            Free, open-source darts scoreboard and caller licensed under GPL-3.0.
-          </p>
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <a href="https://github.com/ziyuonmain/bull-sheet/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="display:inline-flex; align-items:center; gap:6px; text-decoration:none; padding:8px 14px; font-size:0.85rem; font-weight:700; background: var(--bg-tertiary); color: var(--accent-gold); border: 1px solid rgba(245, 158, 11, 0.4);">
-              📜 View Changelog
-            </a>
-            <a href="https://github.com/ziyuonmain/bull-sheet" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="display:inline-flex; align-items:center; gap:6px; text-decoration:none; padding:8px 14px; font-size:0.85rem; font-weight:700; background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);">
+        <section class="setup-options-panel settings-about">
+          <h2 class="setup-section-title">About</h2>
+          <p>BullSheet is a free and open-source darts scoreboard and caller licensed under GPL-3.0.</p>
+          <div class="about-links">
+            <a href="https://github.com/ziyuonmain/bull-sheet/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="ctrl-btn">Changelog</a>
+            <a href="https://github.com/ziyuonmain/bull-sheet" target="_blank" rel="noopener noreferrer" class="ctrl-btn">
               <svg height="15" width="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-              GitHub Repository
+              GitHub
             </a>
           </div>
-        </div>
+        </section>
       </div>
     </main>
   </div>
@@ -495,32 +474,34 @@
     </div>
   </div>
 
-  <!-- Saved Roster Manager Modal -->
-  <div id="modal-roster-manager" class="modal-window">
-    <div class="modal-backdrop"></div>
-    <div class="modal-content" style="max-width: 520px; text-align: left;">
-      <button class="modal-top-close-btn modal-close" type="button" aria-label="Close">✕</button>
-      <div class="modal-title">👥 Saved Friends & Profiles</div>
-      <p style="font-size: 0.85rem; color: var(--text-muted);">
-        Save your regular dart buddies so you never have to re-type their names.
-      </p>
-      
-      <!-- Add New Friend Form -->
-      <div style="display: flex; gap: 8px; margin: 10px 0;">
-        <input type="text" id="inp-new-roster-name" placeholder="Enter friend's name..." style="flex:1; padding: 10px 14px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: #fff; border-radius: var(--border-radius-sm);" />
-        <button id="btn-save-new-profile" class="ctrl-btn" type="button" style="background: var(--accent-gold); color:#12151b; font-weight:800;">+ Save</button>
+  <!-- Saved players and match selection -->
+  <dialog id="modal-roster-manager" class="modal-content roster-dialog" aria-labelledby="roster-title">
+    <button class="modal-top-close-btn" type="button" aria-label="Close without saving" autofocus>✕</button>
+    <h2 class="modal-title" id="roster-title">👥 Roster</h2>
+    <div class="roster-summary">
+      <div>
+        <span id="roster-instructions">Select players for this match</span>
+        <small id="roster-extra"></small>
       </div>
-
-      <!-- Saved Roster List -->
-      <div id="roster-manager-list" class="roster-list" style="max-height: 250px; overflow-y: auto; margin-bottom: 12px;">
-        <!-- Populated via JS -->
-      </div>
-
-      <div class="modal-actions">
-        <button class="modal-btn btn-modal-close modal-close" type="button" style="width: 100%;">Done</button>
-      </div>
+      <output id="roster-count" aria-label="Players in match"></output>
     </div>
-  </div>
+    <input id="roster-search" type="search" placeholder="Search players" aria-label="Search players" hidden />
+    <div id="roster-manager-list"></div>
+    <button id="roster-create" class="btn-add-player" type="button">+ Create new player</button>
+    <div class="modal-actions">
+      <button id="roster-manage" class="modal-btn btn-modal-close" type="button">Manage roster</button>
+      <button id="roster-done" class="modal-btn btn-modal-next" type="button">Done</button>
+    </div>
+    <form id="roster-editor" hidden>
+      <label for="inp-new-roster-name">Player name</label>
+      <input type="text" id="inp-new-roster-name" required autocomplete="off" />
+      <p id="roster-editor-note"></p>
+      <div class="modal-actions">
+        <button id="roster-cancel-edit" class="modal-btn btn-modal-close" type="button">Cancel</button>
+        <button id="btn-save-new-profile" class="modal-btn btn-modal-next" type="submit">Add</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Game Rules Explanation Modal -->
   <div id="modal-rules" class="modal-window">
@@ -566,20 +547,74 @@
     </div>
   </div>
 
+  <!-- Shared by Settings and the in-game modal. -->
+  <template id="audio-settings-template">
+    <section class="setup-options-panel">
+      <h2 class="setup-section-title">Sound &amp; Feedback</h2>
+      <label class="volume-control">
+        <span>Master volume</span>
+        <span class="volume-value" aria-hidden="true"></span>
+        <input type="range" name="volume" min="0" max="100" aria-label="Master volume" />
+      </label>
+      <label class="audio-toggle">
+        Sound effects
+        <input type="checkbox" role="switch" name="sound" />
+      </label>
+      <label class="audio-toggle">
+        <span>Vibration<small>For dart hits and undo on supported devices.</small></span>
+        <input type="checkbox" role="switch" name="vibration" />
+      </label>
+    </section>
+
+    <section class="setup-options-panel">
+      <h2 class="setup-section-title referee-title">
+        <label class="audio-toggle">
+          Referee
+          <input type="checkbox" role="switch" name="voice" aria-label="Referee voice" />
+        </label>
+      </h2>
+      <div class="voice-options">
+        <div class="voice-picker">
+          <label class="settings-field">Voice
+            <select name="voicePack" aria-label="Voice pack">
+              <option value="russ_bray">Russ Bray</option>
+              <option value="george_noble">George Noble</option>
+              <option value="british_ref">British Referee</option>
+            </select>
+          </label>
+          <button type="button" class="ctrl-btn preview-voice" aria-label="Preview voice">▶<span> Preview</span></button>
+        </div>
+        <h3 class="announcements-title">Announcements</h3>
+        <label class="audio-toggle">
+          Player turns
+          <input type="checkbox" role="switch" name="announceTurns" aria-label="Announce player turns" />
+        </label>
+        <div class="score-options">
+          <label class="settings-field">Scores
+            <select name="scoreAnnouncements">
+              <option value="off">Off</option>
+              <option value="dart">Each dart</option>
+              <option value="total">End of turn</option>
+              <option value="both">Both</option>
+            </select>
+          </label>
+          <p>Applies to X01, Highscore and Elimination.</p>
+        </div>
+      </div>
+    </section>
+  </template>
+
   <!-- In-Game Settings Modal -->
   <div id="modal-settings" class="modal-window">
     <div class="modal-backdrop"></div>
-    <div class="modal-content" style="max-width: 480px; text-align: left;">
+    <div class="modal-content settings-layout">
       <button class="modal-top-close-btn modal-close" type="button" aria-label="Close settings">✕</button>
-      <div class="modal-title" style="color: var(--accent-gold);">⚙️ Match &amp; App Settings</div>
-      <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: -6px; margin-bottom: 16px;">
-        Adjust sound, voice caller, and visuals without interrupting your match.
-      </p>
+      <h1 class="modal-title">Match settings</h1>
 
       <!-- Appearance -->
-      <div class="setup-options-panel" style="margin-bottom: 12px; padding: 14px;">
-        <h3 class="setup-section-title" style="font-size: 1.05rem; margin-bottom: 8px;">Appearance</h3>
-        <div class="option-group">
+      <div class="setup-options-panel">
+        <h2 class="setup-section-title">Appearance</h2>
+        <div class="settings-field">
           <label for="modal-setting-theme">Theme</label>
           <select id="modal-setting-theme">
             <option value="bullsheet">🐂 Pub Chalkboard</option>
@@ -590,59 +625,7 @@
         </div>
       </div>
 
-      <!-- Audio & Referee Voice -->
-      <div class="setup-options-panel" style="margin-bottom: 12px; padding: 14px;">
-        <h3 class="setup-section-title" style="font-size: 1.05rem; margin-bottom: 8px;">Audio &amp; Voice Caller</h3>
-        <div class="option-group">
-          <label for="modal-setting-audio-mode">Audio Mode</label>
-          <select id="modal-setting-audio-mode">
-            <option value="muted">🔇 Mute</option>
-            <option value="sound_only">🔊 SFX Only</option>
-            <option value="ref_voice">🗣️ Referee Voice</option>
-          </select>
-        </div>
-
-        <div id="modal-volume-group" class="option-group" style="margin-top: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label for="modal-setting-volume" style="margin: 0; font-size: 0.9rem; font-weight: 600;">Master Volume</label>
-            <span id="modal-setting-volume-label" style="font-size: 0.85rem; color: var(--accent-gold); font-weight: 700;">80%</span>
-          </div>
-          <input type="range" id="modal-setting-volume" min="0" max="100" value="80" style="width: 100%; cursor: pointer; accent-color: var(--accent-gold);" />
-        </div>
-
-        <div id="modal-ref-voice-group" style="margin-top: 10px;">
-          <div class="option-group">
-            <label for="modal-setting-voice-style">Referee Voice Pack</label>
-            <select id="modal-setting-voice-style">
-              <option value="russ_bray">🎙️ Russ Bray</option>
-              <option value="george_noble">👨‍⚖️ George Noble</option>
-              <option value="british_ref">🎩 British Referee</option>
-            </select>
-          </div>
-          <div class="checkbox-option-row" style="margin-top: 8px;">
-            <input type="checkbox" id="modal-setting-announce-total" />
-            <label for="modal-setting-announce-total">Call 3-Dart Total (e.g. "180!")</label>
-          </div>
-        </div>
-      </div>
-
-      <!-- Haptics / Vibration -->
-      <div class="setup-options-panel" style="margin-bottom: 14px; padding: 14px;">
-        <h3 class="setup-section-title" style="font-size: 1.05rem; margin-bottom: 8px;">Haptics</h3>
-        <div class="checkbox-option-row">
-          <input type="checkbox" id="modal-setting-vibration" />
-          <label for="modal-setting-vibration">Vibrate on dart hit (Touchscreens)</label>
-        </div>
-      </div>
-
-      <!-- About & Version Info -->
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 4px 14px 4px; border-top: 1px solid var(--border-color); font-size: 0.85rem; color: var(--text-muted);">
-        <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-primary);">
-          BullSheet
-          <a href="https://github.com/ziyuonmain/bull-sheet/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="brand-version-badge" title="View Changelog on GitHub">v1.5.4</a>
-        </span>
-        <a href="https://github.com/ziyuonmain/bull-sheet/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" style="color: var(--accent-gold); text-decoration: underline; font-weight: 600;">📜 Release Notes</a>
-      </div>
+      <div id="modal-audio" class="audio-controls"></div>
 
       <div class="modal-actions">
         <button id="btn-modal-resume-settings" class="modal-btn btn-modal-next modal-close" type="button" style="width: 100%; font-weight: 800; font-size: 1rem;">✓ Resume Match</button>
@@ -708,7 +691,7 @@
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
         <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); display: inline-flex; align-items: center; gap: 6px;">
           BullSheet
-          <a href="https://github.com/ziyuonmain/bull-sheet/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="brand-version-badge" title="View Changelog on GitHub">v1.5.4</a>
+          <a href="https://github.com/ziyuonmain/bull-sheet/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="brand-version-badge" title="View Changelog on GitHub">v1.6.0</a>
         </span>
         <a href="https://github.com/ziyuonmain/bull-sheet/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" style="font-size: 0.8rem; color: var(--accent-gold); text-decoration: underline; font-weight: 600;">📜 Release Notes</a>
       </div>

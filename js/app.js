@@ -1,7 +1,9 @@
 // Main BullSheet Application Controller
 import { sound } from './audio/sound_effects.js';
 import { caller } from './audio/caller.js';
-import { store } from './storage/stats_store.js';
+import { RosterModal } from './components/roster_modal.js';
+import { AudioSettings } from './components/audio_settings.js';
+import { store, PARTY_MODES, isLocalPreview } from './storage/stats_store.js';
 import { Dartboard } from './components/dartboard.js';
 import { DartKeypad } from './components/dart_keypad.js';
 import { DartNumpad } from './components/dart_numpad.js';
@@ -18,8 +20,23 @@ import { ShanghaiGame } from './games/shanghai.js';
 import { KillerGame } from './games/killer.js';
 import { EliminationGame } from './games/elimination.js';
 import { AroundClockGame } from './games/around_clock.js';
+import { FuchsjagdGame } from './games/fuchsjagd.js';
 import { Bobs27Game } from './games/bobs27.js';
 import { MatchCardGenerator } from './components/match_card.js';
+
+function nextLineupName(players, profile, exclude) {
+  const prefix = profile ? `${BOT_PROFILES[profile].skillRating} bot` : 'Player';
+  const names = new Set();
+  for (const player of players) {
+    if (player === exclude) continue;
+    names.add(player.name.trim().toLowerCase());
+    // Switching back to Human restores this name, so keep it available.
+    if (!profile && player.isBot && player.humanName) names.add(player.humanName.trim().toLowerCase());
+  }
+  let number = 1;
+  while (names.has(`${prefix} ${number}`.toLowerCase())) number++;
+  return `${prefix} ${number}`;
+}
 
 class BullSheetApp {
   constructor() {
@@ -31,8 +48,7 @@ class BullSheetApp {
     
     // Players staging in setup
     this.matchPlayers = [
-      { id: 'p1', name: store.savedPlayers[0]?.name || 'Player 1', isBot: false },
-      { id: 'p2', name: store.savedPlayers[1]?.name || 'Player 2', isBot: false }
+      { id: 'p1', name: store.savedPlayers[0]?.name || 'Player 1', isBot: false }
     ];
 
     this.excuses = [
@@ -63,11 +79,7 @@ class BullSheetApp {
 
   init() {
     this.applyTheme(store.settings.theme || 'bullsheet');
-    sound.toggle(store.settings.sound);
-    sound.setVolume(store.settings.volume !== undefined ? store.settings.volume : 0.8);
-    caller.setVolume(store.settings.volume !== undefined ? store.settings.volume : 0.8);
-    caller.toggle(store.settings.voice);
-    caller.toggleSarcasm(store.settings.sarcasm);
+    this.audioSettings = new AudioSettings();
 
     this.scoreboard = new Scoreboard(document.getElementById('scoreboard-container'));
     this.initDartboard();
@@ -76,6 +88,10 @@ class BullSheetApp {
     this.attachNavEvents();
     // Delegated click for Scoreboard Next Player banner & Leg Win Next Leg button
     document.getElementById('scoreboard-container')?.addEventListener('click', (e) => {
+      if (e.target.closest('#btn-fox-hit')) {
+        const target = this.currentGame.getCurrentTarget();
+        this.handleDartHit({ ...target, score: target.number * target.mult });
+      }
       if (e.target.closest('#btn-scoreboard-next-player')) {
         this.advanceTurn();
       }
@@ -149,19 +165,20 @@ class BullSheetApp {
     this.attachSetupEvents();
     this.attachGameControlEvents();
     this.attachModalEvents();
-    this.attachRosterManagerEvents();
-    this.renderSavedRosterChips();
+    this.attachExitConfirmationEvents();
+    this.rosterModal = new RosterModal(players => {
+      this.matchPlayers = players;
+      if (!store.getTrackedPlayers().includes(this.historyPlayerFilter)) this.historyPlayerFilter = 'all';
+      this.renderPlayerRosterSetup();
+    });
     this.renderPlayerRosterSetup();
     this.renderStatsView();
     this.checkSavedActiveMatch();
-    this.syncGameVoiceSelect();
 
     window.addEventListener('resize', () => {
-      this.syncGameVoiceSelectLabels();
       this.updateGameModeDisplay();
     });
     window.addEventListener('orientationchange', () => {
-      this.syncGameVoiceSelectLabels();
       this.updateGameModeDisplay();
     });
 
@@ -268,45 +285,6 @@ class BullSheetApp {
     this.showBanterToast("📥 Match History Downloaded!");
   }
 
-  getInGameAudioValue() {
-    if (!store.settings.sound && !store.settings.voice) return 'muted';
-    if (store.settings.sound && !store.settings.voice) return 'sound_only';
-    return caller.style || 'russ_bray';
-  }
-
-  syncGameVoiceSelectLabels() {
-    const select = document.getElementById('game-voice-select');
-    if (!select) return;
-    const isPortrait = window.matchMedia('(max-width: 768px), (orientation: portrait)').matches;
-    const labels = isPortrait ? {
-      muted: '🔇 Mute',
-      sound_only: '🔊 SFX Only',
-      russ_bray: '🎙️ R. Bray',
-      george_noble: '🎙️ G. Noble',
-      british_ref: '🎩 Brit Ref'
-    } : {
-      muted: '🔇 Mute',
-      sound_only: '🔊 SFX Only',
-      russ_bray: '🎙️ Russ Bray',
-      george_noble: '🎙️ George Noble',
-      british_ref: '🎩 British Referee'
-    };
-
-    for (const opt of select.options) {
-      if (labels[opt.value]) {
-        opt.textContent = labels[opt.value];
-      }
-    }
-  }
-
-  syncGameVoiceSelect() {
-    const gameSel = document.getElementById('game-voice-select');
-    if (gameSel) {
-      gameSel.value = this.getInGameAudioValue();
-    }
-    this.syncGameVoiceSelectLabels();
-  }
-
   getGameModeDisplayName(isPortrait = false) {
     switch (this.selectedGameType) {
       case 'x01': {
@@ -326,6 +304,8 @@ class BullSheetApp {
         return isPortrait ? '🏮 Shanghai' : `🏮 Shanghai (${this.currentGame?.maxRounds || 7}R)`;
       case 'around_clock':
         return isPortrait ? '⏰ Clock' : '⏰ Around the Clock';
+      case 'fuchsjagd':
+        return '🦊 Fox Hunt';
       case 'bobs27':
         return isPortrait ? "🛡️ Bob's 27" : "🛡️ Bob's 27";
       case 'highscore':
@@ -342,64 +322,6 @@ class BullSheetApp {
     if (!el) return;
     const isPortrait = window.matchMedia('(max-width: 640px), (orientation: portrait)').matches;
     el.textContent = this.getGameModeDisplayName(isPortrait);
-  }
-
-  setAudioMode(mode) {
-    if (mode === 'muted') {
-      sound.toggle(false);
-      caller.toggle(false);
-      store.saveSettings({ sound: false, voice: false });
-    } else if (mode === 'sound_only') {
-      sound.toggle(true);
-      caller.toggle(false);
-      store.saveSettings({ sound: true, voice: false });
-    } else {
-      // ref_voice or a specific voice pack ID
-      const voiceId = (mode === 'ref_voice') ? (caller.style || 'russ_bray') : mode;
-      sound.toggle(true);
-      caller.toggle(true);
-      caller.setStyle(voiceId);
-      store.saveSettings({ sound: true, voice: true });
-    }
-
-    this.syncGameVoiceSelect();
-    this.updateSettingsAudioVisibility();
-  }
-
-  getAudioMode() {
-    if (!store.settings.sound && !store.settings.voice) return 'muted';
-    if (store.settings.sound && !store.settings.voice) return 'sound_only';
-    return 'ref_voice';
-  }
-
-  updateSettingsAudioVisibility() {
-    const mode = this.getAudioMode();
-    const audioModeSel = document.getElementById('setting-audio-mode');
-    const volumeGroup = document.getElementById('settings-volume-group');
-    const refVoiceGroup = document.getElementById('settings-ref-voice-group');
-
-    if (audioModeSel) audioModeSel.value = mode;
-    if (volumeGroup) volumeGroup.style.display = (mode === 'muted') ? 'none' : '';
-    if (refVoiceGroup) refVoiceGroup.style.display = (mode === 'ref_voice') ? '' : 'none';
-
-    // In-game Settings Modal audio controls sync
-    const modalAudioModeSel = document.getElementById('modal-setting-audio-mode');
-    const modalVolumeGroup = document.getElementById('modal-volume-group');
-    const modalRefVoiceGroup = document.getElementById('modal-ref-voice-group');
-
-    if (modalAudioModeSel) modalAudioModeSel.value = mode;
-    if (modalVolumeGroup) modalVolumeGroup.style.display = (mode === 'muted') ? 'none' : '';
-    if (modalRefVoiceGroup) modalRefVoiceGroup.style.display = (mode === 'ref_voice') ? '' : 'none';
-
-    const voiceStyleSel = document.getElementById('setting-voice-style');
-    if (voiceStyleSel && mode === 'ref_voice') {
-      voiceStyleSel.value = caller.style || 'russ_bray';
-    }
-
-    const modalVoiceStyleSel = document.getElementById('modal-setting-voice-style');
-    if (modalVoiceStyleSel && mode === 'ref_voice') {
-      modalVoiceStyleSel.value = caller.style || 'russ_bray';
-    }
   }
 
   vibrate(ms = 15) {
@@ -492,83 +414,29 @@ class BullSheetApp {
     window.scrollTo(0, 0);
   }
 
-  // --- Saved Roster Management ---
-  renderSavedRosterChips() {
-    const chipsContainer = document.getElementById('saved-roster-chips');
-    if (!chipsContainer) return;
-
-    chipsContainer.innerHTML = store.savedPlayers.map(p => {
-      const isAlreadyInMatch = this.matchPlayers.some(mp => mp.name.toLowerCase() === p.name.toLowerCase());
-      return `
-        <button class="roster-chip-btn ${isAlreadyInMatch ? 'in-lineup' : ''}" type="button" data-name="${p.name}">
-          ${isAlreadyInMatch ? '✓' : '+'} ${p.name}
-        </button>
-      `;
-    }).join('');
-
-    chipsContainer.querySelectorAll('.roster-chip-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        sound.playClick();
-        const name = btn.dataset.name;
-        this.addPlayerToLineup(name);
-      });
-    });
-  }
-
-  addPlayerToLineup(name) {
+  addPlayerToLineup() {
     if (this.matchPlayers.length >= 8) return;
-    const exists = this.matchPlayers.some(p => p.name.toLowerCase() === name.toLowerCase());
-    if (exists) return;
-
     this.matchPlayers.push({
       id: 'p_' + Date.now(),
-      name,
+      name: nextLineupName(this.matchPlayers),
       isBot: false
     });
     this.renderPlayerRosterSetup();
-    this.renderSavedRosterChips();
   }
 
-  renderRosterManagerModal() {
-    const listEl = document.getElementById('roster-manager-list');
-    if (!listEl) return;
-
-    listEl.innerHTML = store.savedPlayers.map(p => `
-      <div class="roster-manager-item" style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:var(--bg-primary); border-radius:6px; margin-bottom:6px;">
-        <span style="font-weight:700; color:var(--text-primary);">${p.avatar || '👤'} ${p.name}</span>
-        <button class="btn-delete-saved-player" type="button" data-id="${p.id}" style="background:none; border:none; color:#ef4444; font-size:1.1rem; cursor:pointer;" title="Delete Profile">🗑️</button>
-      </div>
-    `).join('');
-
-    listEl.querySelectorAll('.btn-delete-saved-player').forEach(btn => {
-      btn.addEventListener('click', () => {
-        sound.playClick();
-        const id = btn.dataset.id;
-        store.deleteSavedPlayer(id);
-        this.renderRosterManagerModal();
-        this.renderSavedRosterChips();
-      });
-    });
+  setPlayerType(player, profile) {
+    if (profile) {
+      if (!player.isBot) player.humanName = player.name;
+      player.name = player.botNickname || nextLineupName(this.matchPlayers, profile, player);
+    } else {
+      player.name = player.humanName ?? nextLineupName(this.matchPlayers, null, player);
+    }
+    player.isBot = !!profile;
+    player.botProfile = profile;
+    this.renderPlayerRosterSetup();
   }
 
-  attachRosterManagerEvents() {
-    document.getElementById('btn-open-roster-manager')?.addEventListener('click', () => {
-      sound.playClick();
-      this.renderRosterManagerModal();
-      document.getElementById('modal-roster-manager')?.classList.add('active');
-    });
-
-    document.getElementById('btn-save-new-profile')?.addEventListener('click', () => {
-      sound.playClick();
-      const inp = document.getElementById('inp-new-roster-name');
-      if (inp && inp.value.trim()) {
-        store.addSavedPlayer(inp.value.trim());
-        inp.value = '';
-        this.renderRosterManagerModal();
-        this.renderSavedRosterChips();
-      }
-    });
-
+  attachExitConfirmationEvents() {
     document.getElementById('btn-confirm-stay')?.addEventListener('click', () => {
       sound.playClick();
       document.getElementById('modal-confirm-exit')?.classList.remove('active');
@@ -603,6 +471,9 @@ class BullSheetApp {
     }
     store.saveActiveMatchState({
       gameType: this.selectedGameType,
+      foxIdx: this.currentGame.foxIdx,
+      ring: this.currentGame.ring,
+      route: this.currentGame.route,
       players: this.currentGame.players,
       activePlayerIdx: this.currentGame.activePlayerIdx,
       currentRoundIdx: this.currentGame.currentRoundIdx,
@@ -634,7 +505,7 @@ class BullSheetApp {
       <div class="resume-match-banner">
         <div class="resume-match-text">
           <span class="resume-match-title">🔄 In-Progress Match Available</span>
-          <span class="resume-match-sub">${saved.gameType.toUpperCase()} — ${saved.players.map(p => p.name).join(' vs ')}</span>
+          <span class="resume-match-sub">${MatchCardGenerator.modeLabel(saved.gameType)} — ${saved.players.map(p => p.name).join(' vs ')}</span>
         </div>
         <div class="resume-match-actions">
           <button id="btn-banner-resume" class="btn-resume-now" type="button">Resume Game ➔</button>
@@ -691,6 +562,18 @@ class BullSheetApp {
       case 'around_clock':
         this.currentGame = new AroundClockGame({ players: saved.players });
         break;
+      case 'fuchsjagd':
+        this.currentGame = new FuchsjagdGame(saved);
+        this.matchPlayers = saved.players.map(({ id, name, isBot, botProfile }) => ({ id, name, isBot, botProfile }));
+        this.renderPlayerRosterSetup();
+        document.getElementById('opt-fox').selectedIndex = saved.foxIdx;
+        document.getElementById('opt-fox-ring').value = saved.ring;
+        document.getElementById('opt-fox-route').value = saved.route;
+        document.querySelectorAll('.game-mode-card').forEach(card => {
+          card.classList.toggle('selected', card.dataset.mode === saved.gameType);
+        });
+        this.updateSetupSpecVisibility();
+        break;
       case 'bobs27':
         this.currentGame = new Bobs27Game(saved);
         break;
@@ -704,6 +587,7 @@ class BullSheetApp {
     this.setInputMode(this.inputMode);
     this.showView('view-game', true);
     this.updateScoreboard();
+    if (saved.gameType === 'fuchsjagd' && saved.turnDarts.length < 3) this.triggerBotTurn();
   }
 
   // --- Rules Modal ---
@@ -717,7 +601,18 @@ class BullSheetApp {
     document.getElementById('rules-modal-objective').textContent = ruleData.objective;
     
     const listEl = document.getElementById('rules-modal-list');
-    listEl.innerHTML = ruleData.rules.map(r => `<li>${r}</li>`).join('');
+    listEl.replaceChildren(...ruleData.rules.map(rule => {
+      const item = document.createElement('li');
+      const separator = rule.indexOf(': ');
+      if (separator > 0) {
+        const label = document.createElement('strong');
+        label.textContent = rule.slice(0, separator);
+        item.append(label, rule.slice(separator));
+      } else {
+        item.textContent = rule;
+      }
+      return item;
+    }));
 
     const proTipEl = document.getElementById('rules-modal-protip');
     if (proTipEl) {
@@ -728,48 +623,51 @@ class BullSheetApp {
   }
 
   // --- Setup & Match Staging ---
+  needsBotOpponent() {
+    return this.matchPlayers.length === 1 && ['killer', 'elimination', 'fuchsjagd'].includes(this.selectedGameType);
+  }
+
+  updateFoxOptions() {
+    const select = document.getElementById('opt-fox');
+    const previous = select.value;
+    select.replaceChildren(...this.matchPlayers.map((p, i) =>
+      new Option(`${i + 1}. ${p.name.trim() || 'Player'}`, p.id)
+    ));
+    if (this.matchPlayers.some(p => p.id === previous)) select.value = previous;
+    document.getElementById('fox-setup-hint').textContent = this.matchPlayers.length === 1
+      ? 'You start as the fox. The hunter starts two spaces behind.'
+      : 'Throw one dart each at the bull. Choose the closest player as the fox. Everyone else starts two spaces behind.';
+  }
+
   renderPlayerRosterSetup() {
+    document.getElementById('opponent-hint').hidden = !this.needsBotOpponent();
+    this.updateFoxOptions();
     const rosterEl = document.getElementById('setup-player-list');
     if (!rosterEl) return;
 
-    rosterEl.innerHTML = this.matchPlayers.map((p, idx) => {
-      const isSaved = store.savedPlayers.some(sp => sp.name.toLowerCase() === p.name.toLowerCase());
-      return `
-        <div class="roster-item ${p.isBot ? 'is-bot-item' : ''}" data-idx="${idx}" draggable="true">
-          <div class="roster-top-row">
-            ${this.matchPlayers.length > 1 ? `
-              <div class="roster-drag-handle" title="Drag to reorder throw order" aria-label="Drag handle">
-                <span>⠿</span>
-              </div>
-            ` : ''}
-            <span class="player-num">#${idx + 1}</span>
-            <input type="text" class="player-name-input" value="${p.name}" data-idx="${idx}" placeholder="Player Name" />
-            ${this.matchPlayers.length > 1 ? `
-              <button class="btn-remove-player" type="button" data-idx="${idx}" title="Remove Player">✕</button>
-            ` : ''}
-          </div>
-          <div class="roster-actions-row">
-            <div class="roster-actions-left">
-              <button class="btn-toggle-bot ${p.isBot ? 'active' : ''}" type="button" data-idx="${idx}" title="Toggle Bot/Human">
-                ${p.isBot ? '🤖 BOT' : '👤 HUMAN'}
-              </button>
-              ${p.isBot ? `
-                <select class="bot-profile-select" data-idx="${idx}">
-                  ${Object.values(BOT_PROFILES).map(prof => `
-                    <option value="${prof.id}" ${p.botProfile === prof.id ? 'selected' : ''}>${prof.name}</option>
-                  `).join('')}
-                </select>
-              ` : ''}
-            </div>
-            <div class="roster-actions-right">
-              ${!isSaved && !p.isBot && p.name.trim() ? `
-                <button class="btn-save-to-roster" type="button" data-idx="${idx}" title="Save to permanent roster">💾 Save</button>
-              ` : ''}
-            </div>
-          </div>
+    document.getElementById('btn-add-player').disabled = this.matchPlayers.length >= 8;
+    const multiple = this.matchPlayers.length > 1;
+    rosterEl.innerHTML = this.matchPlayers.map((p, idx) => `
+      <div class="roster-item" data-idx="${idx}" draggable="${multiple}">
+        <div class="roster-top-row">
+          ${multiple ? '<div class="roster-drag-handle" title="Drag to reorder throw order" aria-label="Drag handle">⠿</div>' : ''}
+          <span class="player-num">#${idx + 1}</span>
+          <input type="text" class="player-name-input" data-idx="${idx}" aria-label="Player ${idx + 1} name" placeholder="Player name" />
         </div>
-      `;
-    }).join('');
+        <div class="roster-actions-row">
+          <select class="bot-profile-select" data-idx="${idx}" aria-label="Player ${idx + 1} type and difficulty">
+            <option value="">👤 Human</option>
+            <optgroup label="Bot difficulty">
+              ${Object.values(BOT_PROFILES).map(prof => `
+                <option value="${prof.id}" ${p.isBot && p.botProfile === prof.id ? 'selected' : ''}>🤖 ${prof.skillRating} bot</option>
+              `).join('')}
+            </optgroup>
+          </select>
+          ${p.isBot ? '' : `<button class="btn-save-to-roster" type="button" data-idx="${idx}" title="Save to roster" aria-label="Save player ${idx + 1} to roster">💾<span>Save</span></button>`}
+          ${multiple ? `<button class="btn-remove-player" type="button" data-idx="${idx}" aria-label="Remove player ${idx + 1}">✕</button>` : ''}
+        </div>
+      </div>
+    `).join('');
 
     // HTML5 & Touch Drag and Drop Reordering
     let draggedIdx = null;
@@ -825,7 +723,6 @@ class BullSheetApp {
           this.matchPlayers.splice(targetIdx, 0, moved);
           sound.playClick();
           this.renderPlayerRosterSetup();
-          this.renderSavedRosterChips();
         }
         draggedIdx = null;
       });
@@ -871,7 +768,6 @@ class BullSheetApp {
             this.matchPlayers.splice(targetIdx, 0, moved);
             sound.playClick();
             this.renderPlayerRosterSetup();
-            this.renderSavedRosterChips();
           }
           rosterEl.querySelectorAll('.roster-item').forEach(el => {
             el.classList.remove('drag-over-top', 'drag-over-bottom');
@@ -882,10 +778,20 @@ class BullSheetApp {
     });
 
     rosterEl.querySelectorAll('.player-name-input').forEach(inp => {
-      inp.addEventListener('input', (e) => {
-        const idx = parseInt(e.target.dataset.idx, 10);
-        this.matchPlayers[idx].name = e.target.value;
-        this.renderSavedRosterChips();
+      const player = this.matchPlayers[inp.dataset.idx];
+      inp.value = player.name;
+      const save = inp.closest('.roster-item').querySelector('.btn-save-to-roster');
+      const updateSaveButton = () => {
+        if (!save) return;
+        const name = player.name.trim().toLowerCase();
+        save.hidden = !name || /^player [1-8]$/.test(name) || store.savedPlayers.some(sp => sp.name.toLowerCase() === name);
+      };
+      updateSaveButton();
+      inp.addEventListener('input', () => {
+        player.name = inp.value;
+        if (player.isBot) player.botNickname = player.name.trim();
+        updateSaveButton();
+        this.updateFoxOptions();
       });
     });
 
@@ -897,27 +803,13 @@ class BullSheetApp {
         if (name) {
           store.addSavedPlayer(name);
           this.renderPlayerRosterSetup();
-          this.renderSavedRosterChips();
         }
-      });
-    });
-
-    rosterEl.querySelectorAll('.btn-toggle-bot').forEach(btn => {
-      btn.addEventListener('click', () => {
-        sound.playClick();
-        const idx = parseInt(btn.dataset.idx, 10);
-        this.matchPlayers[idx].isBot = !this.matchPlayers[idx].isBot;
-        if (this.matchPlayers[idx].isBot && !this.matchPlayers[idx].botProfile) {
-          this.matchPlayers[idx].botProfile = 'pub_regular';
-        }
-        this.renderPlayerRosterSetup();
       });
     });
 
     rosterEl.querySelectorAll('.bot-profile-select').forEach(sel => {
-      sel.addEventListener('change', (e) => {
-        const idx = parseInt(sel.dataset.idx, 10);
-        this.matchPlayers[idx].botProfile = e.target.value;
+      sel.addEventListener('change', () => {
+        this.setPlayerType(this.matchPlayers[sel.dataset.idx], sel.value);
       });
     });
 
@@ -927,12 +819,12 @@ class BullSheetApp {
         const idx = parseInt(btn.dataset.idx, 10);
         this.matchPlayers.splice(idx, 1);
         this.renderPlayerRosterSetup();
-        this.renderSavedRosterChips();
       });
     });
   }
 
   updateSetupSpecVisibility() {
+    document.getElementById('opponent-hint').hidden = !this.needsBotOpponent();
     const specPanel = document.getElementById('setup-spec-panel');
     const x01Opts = document.getElementById('setup-x01-options');
     const splitOpts = document.getElementById('setup-split-options');
@@ -940,7 +832,7 @@ class BullSheetApp {
     const partyOpts = document.getElementById('setup-party-options');
     const highscoreOpts = document.getElementById('setup-highscore-options');
 
-    const hasExtraSpecs = ['x01', 'split_score', 'cricket', 'highscore', 'shooter', 'killer', 'elimination', 'shanghai'].includes(this.selectedGameType);
+    const hasExtraSpecs = ['x01', 'split_score', 'cricket', 'highscore', 'shooter', 'killer', 'elimination', 'shanghai', 'fuchsjagd'].includes(this.selectedGameType);
 
     if (specPanel) specPanel.style.display = hasExtraSpecs ? '' : 'none';
     if (x01Opts) x01Opts.style.display = this.selectedGameType === 'x01' ? '' : 'none';
@@ -948,6 +840,7 @@ class BullSheetApp {
     if (cricketOpts) cricketOpts.style.display = this.selectedGameType === 'cricket' ? '' : 'none';
     if (highscoreOpts) highscoreOpts.style.display = ['highscore', 'shooter'].includes(this.selectedGameType) ? '' : 'none';
     if (partyOpts) partyOpts.style.display = ['killer', 'elimination', 'shanghai'].includes(this.selectedGameType) ? '' : 'none';
+    document.getElementById('setup-fuchsjagd-options').style.display = this.selectedGameType === 'fuchsjagd' ? '' : 'none';
   }
 
   attachSetupEvents() {
@@ -976,21 +869,15 @@ class BullSheetApp {
       this.showRulesModal(this.selectedGameType);
     });
 
-    const addPlayerBtn = document.getElementById('btn-add-player');
-    if (addPlayerBtn) {
-      addPlayerBtn.addEventListener('click', () => {
-        sound.playClick();
-        if (this.matchPlayers.length < 8) {
-          this.matchPlayers.push({
-            id: 'p_' + Date.now(),
-            name: `Player ${this.matchPlayers.length + 1}`,
-            isBot: false
-          });
-          this.renderPlayerRosterSetup();
-          this.renderSavedRosterChips();
-        }
-      });
-    }
+    document.getElementById('btn-open-roster-manager').addEventListener('click', () => {
+      sound.playClick();
+      this.rosterModal.open(this.matchPlayers);
+    });
+
+    document.getElementById('btn-add-player').addEventListener('click', () => {
+      sound.playClick();
+      this.addPlayerToLineup();
+    });
 
     const startBtn = document.getElementById('btn-start-match');
     if (startBtn) {
@@ -1024,8 +911,18 @@ class BullSheetApp {
     });
   }
 
-  startMatch() {
-    const playersCopy = this.matchPlayers.map(p => ({ ...p, name: p.name.trim() || 'Player' }));
+  startMatch(rematch = false) {
+    const playersCopy = this.matchPlayers.map(({ id, name, isBot, botProfile }) => ({
+      id, isBot, botProfile, name: name.trim()
+    }));
+    for (const player of playersCopy) {
+      if (!player.name) player.name = nextLineupName(playersCopy, player.isBot && player.botProfile);
+    }
+    if (this.needsBotOpponent()) {
+      playersCopy.push({
+        id: 'bot_rival', name: nextLineupName(playersCopy, 'pub_regular'), isBot: true, botProfile: 'pub_regular'
+      });
+    }
 
     switch (this.selectedGameType) {
       case 'x01': {
@@ -1093,9 +990,6 @@ class BullSheetApp {
         break;
       }
       case 'killer': {
-        if (playersCopy.length === 1) {
-          playersCopy.push({ id: 'bot_rival', name: 'Bot Rival', isBot: true, botProfile: 'pub_regular' });
-        }
         const lives = parseInt(document.getElementById('opt-party-killer-lives')?.value || '5', 10);
         this.currentGame = new KillerGame({
           startingLives: lives,
@@ -1104,13 +998,19 @@ class BullSheetApp {
         break;
       }
       case 'elimination': {
-        if (playersCopy.length === 1) {
-          playersCopy.push({ id: 'bot_rival', name: 'Bot Rival', isBot: true, botProfile: 'pub_regular' });
-        }
         const lives = parseInt(document.getElementById('opt-party-killer-lives')?.value || '3', 10);
         this.currentGame = new EliminationGame({
           startingLives: lives,
           players: playersCopy
+        });
+        break;
+      }
+      case 'fuchsjagd': {
+        this.currentGame = new FuchsjagdGame({
+          players: playersCopy,
+          foxIdx: rematch ? this.currentGame.activePlayerIdx : document.getElementById('opt-fox').selectedIndex,
+          ring: Number(document.getElementById('opt-fox-ring').value),
+          route: document.getElementById('opt-fox-route').value
         });
         break;
       }
@@ -1136,7 +1036,6 @@ class BullSheetApp {
       this.dartboard.clearHighlights();
     }
     this.setInputMode(this.inputMode);
-    this.syncGameVoiceSelect();
     this.showView('view-game', true);
     this.updateScoreboard();
 
@@ -1253,6 +1152,8 @@ class BullSheetApp {
             totalMarks: p.totalMarks || 0,
             mpr: this.currentGame?.getPlayerMPR ? this.currentGame.getPlayerMPR(p) : undefined,
             totalDoublesHit: p.totalDoublesHit || 0,
+            isFox: p.isFox,
+            hits: p.hits,
             kills: p.kills || 0,
             roundsSurvived: p.roundsSurvived || 0
           }
@@ -1262,7 +1163,7 @@ class BullSheetApp {
       this.lastMatchData = store.saveMatch(matchRecord) || matchRecord;
       store.clearActiveMatch();
 
-      this.renderSummary(res.winner);
+      this.renderSummary(res);
       this.showView('view-summary', true);
       return;
     }
@@ -1277,7 +1178,7 @@ class BullSheetApp {
 
     if (res.type === 'bust') {
       sound.playBust();
-      caller.callBust(res.player.name);
+      if (store.settings.scoreAnnouncements !== 'off') caller.callBust(res.player.name);
       if (this.dartboard) this.dartboard.clearHits();
       this.showBanterToast("💥 Bust! Pub math strikes again!");
       this.currentGame.finishTurn();
@@ -1286,7 +1187,7 @@ class BullSheetApp {
       const nextPlayer = this.currentGame.getActivePlayer();
       if (nextPlayer) {
         caller.callTurn(nextPlayer.name);
-        if (nextPlayer.isBot) this.triggerBotTurn(store.settings.voice ? 1200 : 750);
+        if (nextPlayer.isBot) this.triggerBotTurn(caller.isAudioPlaying() ? 2000 : null);
       }
       return;
     }
@@ -1298,22 +1199,10 @@ class BullSheetApp {
       this.showBanterToast(`🔒 0 pts — Must hit ${this.currentGame?.inMode === 'master' ? 'Double or Treble' : 'a Double'} to start scoring!`);
     }
 
-    if (res.type === 'dart_recorded') {
-      // Dart 1 or Dart 2: Announce single dart throw
-      const dartScore = res.dart?.effectiveScore !== undefined
-        ? res.dart.effectiveScore
-        : (res.dart?.score !== undefined ? res.dart.score : ((res.dart?.number || 0) * (res.dart?.mult || 1)));
-      caller.callSingleDart(dartScore, res.dart);
-      return;
-    }
+    caller.announceScore(this.selectedGameType, store.settings.scoreAnnouncements, res);
 
     if (res.type === 'visit_complete' || res.type === 'turn_end') {
       if (this.dartboard) this.dartboard.clearHits();
-      
-      const lastDart = res.dart || res.lastDart || (this.currentGame?.turnDarts && this.currentGame.turnDarts[this.currentGame.turnDarts.length - 1]);
-      const lastDartScore = lastDart?.effectiveScore !== undefined
-        ? lastDart.effectiveScore
-        : (lastDart?.score !== undefined ? lastDart.score : ((lastDart?.number || 0) * (lastDart?.mult || 1)));
 
       // Quality sarcastic pub banter toasts on iconic scores
       const turnTotal = res.turnScore !== undefined ? res.turnScore : (res.player?.turnScore || 0);
@@ -1327,8 +1216,6 @@ class BullSheetApp {
         this.showBanterToast("🔥 MAXIMUM 180! Ally Pally roof blown off!");
       }
 
-      // Announce final dart of the visit cleanly
-      caller.callSingleDart(lastDartScore, lastDart);
     }
 
   }
@@ -1365,6 +1252,9 @@ class BullSheetApp {
         break;
       case 'around_clock':
         this.scoreboard.renderAroundClock(this.currentGame);
+        break;
+      case 'fuchsjagd':
+        this.scoreboard.renderFuchsjagd(this.currentGame);
         break;
       case 'bobs27':
         this.scoreboard.renderBobs27(this.currentGame);
@@ -1427,6 +1317,10 @@ class BullSheetApp {
           keypadHighlights.targets = livingOpponents.map(p => p.targetNumber);
           keypadHighlights.avoids = [active.targetNumber];
         }
+      } else if (this.selectedGameType === 'fuchsjagd') {
+        const { label } = this.currentGame.getCurrentTarget();
+        boardHighlights.targets = [label];
+        keypadHighlights.targets = [label];
       } else if (this.selectedGameType === 'around_clock' && active) {
         const t = active.currentTarget || 1;
         boardHighlights.targets = [t === 25 ? 'Bull' : t];
@@ -1475,13 +1369,10 @@ class BullSheetApp {
 
     this.bot.setProfile(player.botProfile || 'pub_regular');
 
-    let defaultDelay = 750;
-    if (store.settings.voice) {
-      defaultDelay = 1200;
-    }
+    const defaultDelay = caller.enabled && caller.announceTurns ? 1200 : 750;
     const delay = initialDelay !== null ? initialDelay : defaultDelay;
 
-    let dartIndex = 0;
+    let dartIndex = this.currentGame.turnDarts.length;
     let throwInterval = null;
 
     const startThrowing = () => {
@@ -1652,14 +1543,6 @@ class BullSheetApp {
       });
     }
 
-    const gameVoiceSelect = document.getElementById('game-voice-select');
-    if (gameVoiceSelect) {
-      this.syncGameVoiceSelect();
-      gameVoiceSelect.addEventListener('change', (e) => {
-        this.setAudioMode(e.target.value);
-      });
-    }
-
     const endBtn = document.getElementById('btn-end-game');
     if (endBtn) {
       endBtn.addEventListener('click', () => {
@@ -1676,25 +1559,7 @@ class BullSheetApp {
     const themeSel = document.getElementById('modal-setting-theme');
     if (themeSel) themeSel.value = document.documentElement.dataset.theme || store.settings.theme || 'bullsheet';
 
-    const audioModeSel = document.getElementById('modal-setting-audio-mode');
-    if (audioModeSel) audioModeSel.value = this.getAudioMode();
-
-    const volSlider = document.getElementById('modal-setting-volume');
-    const volLabel = document.getElementById('modal-setting-volume-label');
-    const currentVol = Math.round((store.settings.volume !== undefined ? store.settings.volume : 0.8) * 100);
-    if (volSlider) volSlider.value = currentVol;
-    if (volLabel) volLabel.textContent = `${currentVol}%`;
-
-    const voiceStyleSel = document.getElementById('modal-setting-voice-style');
-    if (voiceStyleSel) voiceStyleSel.value = caller.style || 'russ_bray';
-
-    const announceTotalCheck = document.getElementById('modal-setting-announce-total');
-    if (announceTotalCheck) announceTotalCheck.checked = !!store.settings.announceTurnTotal;
-
-    const vibrationCheck = document.getElementById('modal-setting-vibration');
-    if (vibrationCheck) vibrationCheck.checked = store.settings.vibration !== false;
-
-    this.updateSettingsAudioVisibility();
+    this.audioSettings.setGame(this.selectedGameType);
 
     modal.classList.add('active');
   }
@@ -1771,106 +1636,11 @@ class BullSheetApp {
       });
     }
 
-    // Audio Mode selector in Settings (Mute / SFX Only / Ref Voice)
-    const audioModeSel = document.getElementById('setting-audio-mode');
-    if (audioModeSel) {
-      audioModeSel.value = this.getAudioMode();
-      audioModeSel.addEventListener('change', (e) => {
-        this.setAudioMode(e.target.value);
-      });
-    }
-
-    // Referee Voice picker in Settings
-    const voiceStyleSel = document.getElementById('setting-voice-style');
-    if (voiceStyleSel) {
-      voiceStyleSel.value = caller.style || 'russ_bray';
-      voiceStyleSel.addEventListener('change', (e) => {
-        caller.setStyle(e.target.value);
-        this.syncGameVoiceSelect();
-      });
-    }
-
-    // Set initial visibility of audio sub-controls
-    this.updateSettingsAudioVisibility();
-
-    const announceTotalCheck = document.getElementById('setting-announce-total');
-    if (announceTotalCheck) {
-      announceTotalCheck.checked = !!store.settings.announceTurnTotal;
-      announceTotalCheck.addEventListener('change', (e) => {
-        store.saveSettings({ announceTurnTotal: e.target.checked });
-      });
-    }
-
-    document.getElementById('btn-test-voice')?.addEventListener('click', () => {
-      caller.callScore(180);
-    });
-
-    // Master Volume Slider
-    const volSlider = document.getElementById('setting-volume');
-    const volLabel = document.getElementById('setting-volume-label');
-    if (volSlider) {
-      const initialVol = Math.round((store.settings.volume !== undefined ? store.settings.volume : 0.8) * 100);
-      volSlider.value = initialVol;
-      if (volLabel) volLabel.textContent = `${initialVol}%`;
-
-      volSlider.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        if (volLabel) volLabel.textContent = `${val}%`;
-        sound.setVolume(val / 100);
-        caller.setVolume(val / 100);
-        store.saveSettings({ volume: val / 100 });
-      });
-    }
-
     // Modal Settings Controls (for In-Game settings adjustment)
     const modalThemeSel = document.getElementById('modal-setting-theme');
     if (modalThemeSel) {
       modalThemeSel.addEventListener('change', (e) => {
         this.applyTheme(e.target.value);
-      });
-    }
-
-    const modalAudioModeSel = document.getElementById('modal-setting-audio-mode');
-    if (modalAudioModeSel) {
-      modalAudioModeSel.addEventListener('change', (e) => {
-        this.setAudioMode(e.target.value);
-      });
-    }
-
-    const modalVolSlider = document.getElementById('modal-setting-volume');
-    const modalVolLabel = document.getElementById('modal-setting-volume-label');
-    if (modalVolSlider) {
-      modalVolSlider.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        if (modalVolLabel) modalVolLabel.textContent = `${val}%`;
-        if (volLabel) volLabel.textContent = `${val}%`;
-        if (volSlider) volSlider.value = val;
-        sound.setVolume(val / 100);
-        caller.setVolume(val / 100);
-        store.saveSettings({ volume: val / 100 });
-      });
-    }
-
-    const modalVoiceStyleSel = document.getElementById('modal-setting-voice-style');
-    if (modalVoiceStyleSel) {
-      modalVoiceStyleSel.addEventListener('change', (e) => {
-        caller.setStyle(e.target.value);
-        if (voiceStyleSel) voiceStyleSel.value = e.target.value;
-      });
-    }
-
-    const modalAnnounceTotalCheck = document.getElementById('modal-setting-announce-total');
-    if (modalAnnounceTotalCheck) {
-      modalAnnounceTotalCheck.addEventListener('change', (e) => {
-        store.saveSettings({ announceTurnTotal: e.target.checked });
-        if (announceTotalCheck) announceTotalCheck.checked = e.target.checked;
-      });
-    }
-
-    const modalVibrationCheck = document.getElementById('modal-setting-vibration');
-    if (modalVibrationCheck) {
-      modalVibrationCheck.addEventListener('change', (e) => {
-        store.saveSettings({ vibration: e.target.checked });
       });
     }
 
@@ -1913,15 +1683,11 @@ class BullSheetApp {
       this.showBanterToast(historyUpdated ? '↩️ Final dart undone. Match history updated.' : '↩️ Final dart undone. Saved match history could not be updated.');
     });
 
-    document.getElementById('btn-test-26')?.addEventListener('click', () => {
-      caller.callScore(26);
-    });
-
     const rematchBtn = document.getElementById('btn-rematch');
     if (rematchBtn) {
       rematchBtn.addEventListener('click', () => {
         sound.playClick();
-        this.startMatch();
+        this.startMatch(true);
       });
     }
 
@@ -1934,12 +1700,14 @@ class BullSheetApp {
     }
   }
 
-  renderSummary(winner) {
+  renderSummary({ winner, shanghaiWin }) {
     const winNameEl = document.getElementById('summary-winner-name');
     const tableWrapper = document.getElementById('summary-table-dynamic-wrapper');
     if (winNameEl) {
       if (this.selectedGameType === 'bobs27' && this.currentGame && this.currentGame.players.length === 1 && this.currentGame.players[0].isEliminated) {
         winNameEl.textContent = `💥 BUSTED OUT! (Round ${this.currentGame.currentRound} / 21)`;
+      } else if (this.selectedGameType === 'fuchsjagd') {
+        winNameEl.textContent = winner.isFox ? `🦊 ${winner.name} escaped!` : `🏆 ${winner.name} caught the fox!`;
       } else {
         winNameEl.textContent = `🏆 ${winner ? winner.name : 'Player'} WINS!`;
       }
@@ -2008,7 +1776,7 @@ class BullSheetApp {
           `<strong>${p.name}</strong> ${p.isBot ? '<small>(BOT)</small>' : ''}`,
           p.isEliminated ? `☠️ Knockout (R${p.eliminatedRound || this.currentGame.currentRound})` : '✅ Survived (21/21)',
           `${p.score} pts`,
-          `${p.totalDoublesHit || 0} / 63`,
+          `${p.totalDoublesHit} / ${p.totalDartsThrown}`,
           `${p.totalDartsThrown > 0 ? ((p.totalDoublesHit / p.totalDartsThrown) * 100).toFixed(1) + '%' : '0.0%'}`
         ]);
         break;
@@ -2051,11 +1819,18 @@ class BullSheetApp {
         headers = ['Player', 'Status', 'Final Score', 'Shanghai Win', 'Best Round', 'Total Darts'];
         rows = this.currentGame.players.map(p => [
           `<strong>${p.name}</strong> ${p.isBot ? '<small>(BOT)</small>' : ''}`,
-          p.id === winner?.id ? (p.shanghaiWin ? '🔥 Shanghai Winner' : '🏆 Winner') : 'Runner-up',
+          p.id === winner?.id ? (shanghaiWin ? '🔥 Shanghai Winner' : '🏆 Winner') : 'Runner-up',
           `${p.score} pts`,
-          `${p.shanghaiWin ? '🔥 Instant Win' : 'No'}`,
+          p === winner && shanghaiWin ? '🔥 Instant Win' : 'No',
           `${p.roundScores && p.roundScores.length ? Math.max(0, ...p.roundScores) : p.score} pts`,
           `${p.totalDarts || 0}`
+        ]);
+        break;
+
+      case 'fuchsjagd':
+        headers = ['Player', 'Role', 'Hits', 'Darts'];
+        rows = this.currentGame.players.map(p => [
+          `${p === winner ? '🏆 ' : ''}${p.name}`, p.isFox ? 'Fox' : 'Hunter', p.hits, p.totalDarts
         ]);
         break;
 
@@ -2118,21 +1893,6 @@ class BullSheetApp {
     if (!this.currentGame || this.currentGame.isMatchOver) return;
     sound.playClick();
 
-    const finishingPlayer = this.currentGame.getActivePlayer();
-    let turnTotal = 0;
-    if (this.currentGame.turnDarts && this.currentGame.turnDarts.length > 0) {
-      turnTotal = this.currentGame.turnDarts.reduce((acc, d) => {
-        if (d.effectiveScore !== undefined) return acc + d.effectiveScore;
-        if (d.pointsScored !== undefined) return acc + d.pointsScored;
-        if (d.score !== undefined) return acc + d.score;
-        return acc + ((d.number || 0) * (d.mult || 1));
-      }, 0);
-    }
-
-    if (store.settings.announceTurnTotal && turnTotal > 0 && store.settings.voice) {
-      caller.callScore(turnTotal, finishingPlayer?.name);
-    }
-
     const finishRes = this.currentGame.finishTurn();
     if (finishRes && finishRes.type === 'match_win') {
       this.processGameEvent(finishRes);
@@ -2148,9 +1908,7 @@ class BullSheetApp {
       caller.callTurn(nextPlayer.name);
 
       if (nextPlayer.isBot) {
-        const hasTurnScore = store.settings.announceTurnTotal && turnTotal > 0 && store.settings.voice;
-        const botDelay = hasTurnScore ? 2000 : (store.settings.voice ? 1200 : 750);
-        this.triggerBotTurn(botDelay);
+        this.triggerBotTurn(caller.isAudioPlaying() ? 2000 : null);
       }
     }
   }
@@ -2388,7 +2146,7 @@ class BullSheetApp {
     else if (mode === 'cricket') filtered = filtered.filter(m => m.gameType === 'cricket');
     else if (mode === 'split_score') filtered = filtered.filter(m => m.gameType === 'split_score');
     else if (mode === 'bobs27') filtered = filtered.filter(m => m.gameType === 'bobs27');
-    else if (mode === 'party') filtered = filtered.filter(m => ['killer', 'elimination', 'shanghai', 'shooter', 'highscore', 'around_clock'].includes(m.gameType));
+    else if (mode === 'party') filtered = filtered.filter(m => PARTY_MODES.includes(m.gameType));
 
     // Player filter
     if (playerName !== 'all') {
@@ -2410,7 +2168,7 @@ class BullSheetApp {
     listEl.innerHTML = filtered.map(m => {
       const modeKey = m.gameType || 'x01';
       const modeIcons = { x01: '🎯', cricket: '🏏', split_score: '⚡', highscore: '🏆', shooter: '🏹', killer: '🔪', elimination: '💥', shanghai: '🏮', around_clock: '⏰', bobs27: '🛡️' };
-      const modeIcon = modeIcons[modeKey] || '🎯';
+      const modeIcon = modeIcons[modeKey] || GAME_RULES[modeKey]?.icon || '🎯';
       const badgeCls = ['x01', 'cricket', 'split_score', 'bobs27'].includes(modeKey) ? `mode-${modeKey}` : 'mode-party';
       const winner = m.winner || m.players?.find(p => p.won) || m.players?.[0] || { name: 'Player' };
       const dateStr = new Date(m.date || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -2419,7 +2177,7 @@ class BullSheetApp {
       return `
         <div class="rich-history-card" style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--border-radius-md); padding:16px; margin-bottom:14px;">
           <div class="rich-history-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <span class="hist-game-badge ${badgeCls}" style="font-weight:700; color:var(--accent-gold);">${modeIcon} ${modeKey.toUpperCase()}</span>
+            <span class="hist-game-badge ${badgeCls}" style="font-weight:700; color:var(--accent-gold);">${modeIcon} ${MatchCardGenerator.modeLabel(modeKey)}</span>
             <span class="hist-time-stamp" style="font-size:0.8rem; color:var(--text-muted);">${dateStr}</span>
           </div>
           
@@ -2496,6 +2254,12 @@ class BullSheetApp {
       });
     });
   }
+}
+
+if (isLocalPreview) {
+  document.title = 'Preview · ' + document.title;
+  document.querySelector('.brand-tagline').textContent = 'Local preview · Sample data';
+  await store.seedPreview();
 }
 
 // Instantiate immediately or on DOM ready

@@ -9,7 +9,7 @@ A darts scoreboard for matches and practice on phones, tablets, and desktops. No
 ## Highlights
 
 - **Choose how to score:** switch between the interactive dartboard, speed keypad, and numpad.
-- **Play solo or with friends:** ten game modes, training drills, and five bot skill levels.
+- **Play solo or with friends:** eleven game modes, training drills, and five bot skill levels.
 - **Keep your match records:** review stats and high turns, undo darts, import or export history, and share a match card.
 - **Make it yours:** four themes and an installable PWA. Match data stays local, and play works offline after the first load.
 - **Extras:** X01 checkout suggestions, announcer voice packs, and a pub excuse generator for missed darts.
@@ -40,15 +40,33 @@ A darts scoreboard for matches and practice on phones, tablets, and desktops. No
 
 Add players, choose a game, and start a match. Use the input selector during play to change how you enter darts.
 
-The app has no runtime dependencies or build step.
+### Roster
+
+Open **Roster** to select several saved players, then tap **Done**. The lineup holds up to eight players, including guests and bots. Use **Add player** for guests and bots.
+
+Use **Manage roster** to rename or delete a profile. Past match records keep their original names. Closing the dialog without tapping **Done** discards your changes.
+
+### Sound and referee
+
+In **Settings**, adjust the volume, sound effects, vibration, referee voice, and player turn announcements separately. For **X01, Highscore, and Elimination**, choose whether the referee calls each dart, the end-of-turn total, both, or neither. Other modes skip numeric calls.
+
+Some totals above 60 require an internet connection because only selected high scores are bundled. Turn announcements use your browser's speech synthesis.
+
+### Fox Hunt
+
+The fox races around the board while the hunters try to catch up. Choose singles, doubles, or trebles and change the route. Based on [Fuchsjagd](https://www.darts1.de/dart-spiele/fuchsjagd.php).
 
 ## Development
+
+The app has no runtime dependencies or build step.
 
 ```bash
 npm start       # local server at http://localhost:8080
 npm test        # unit and browser tests
 npm run lint    # ESLint
 ```
+
+Open the [local sample preview](http://localhost:8080/?preview=1) for six saved players and 16 matches. The preview stores its data separately from [normal play](http://localhost:8080/).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for project structure and contributor guidance.
 

@@ -1,3 +1,5 @@
+import { BOARD_ORDER } from '../board_order.js';
+
 // Interactive SVG Dartboard Component for BullSheet with Right-Half Unified Action Controls
 export class Dartboard {
   constructor(containerEl, onHitCallback, onUndoCallback, onNextPlayerCallback) {
@@ -5,7 +7,7 @@ export class Dartboard {
     this.onHit = onHitCallback;
     this.onUndo = onUndoCallback;
     this.onNextPlayer = onNextPlayerCallback;
-    this.order = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+    this.order = BOARD_ORDER;
     this.svg = null;
     this.hits = [];
     this.isVisitComplete = false;
