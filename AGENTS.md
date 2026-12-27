@@ -63,6 +63,16 @@ All game engines in `js/games/` must inherit or adhere to the standard engine co
 
 ---
 
+## 7. Local previews
+
+Use `npm start` and open [the sample preview](http://localhost:8080/?preview=1). The fixtures live in `scripts/preview-data.json`.
+
+Before sharing a local preview, populate it with the same realistic sample data across sessions, including a saved roster, completed matches across several game modes, and the resulting player statistics. Verify that the sample data is visible in the preview. Keep it separate from the user's saved data and avoid duplicating entries on refresh.
+
+Skip sample data when there is a good reason, such as testing first use or an empty history. Briefly explain the reason when sharing the preview.
+
+---
+
 ## Key file locations
 
 - **App controller**: [js/app.js](file:///home/ziyu/Codespace/git-code/bull-sheet/js/app.js)

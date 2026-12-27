@@ -1,6 +1,10 @@
 // Shareable Match Card Generator (Text Copy & Canvas Image Export) for BullSheet
 
 export class MatchCardGenerator {
+  static modeLabel(gameType) {
+    return gameType === 'fuchsjagd' ? 'FOX HUNT' : (gameType || 'Darts').toUpperCase();
+  }
+
   static extractPlayerStats(p, gameType = 'x01') {
     const score = p.score !== undefined ? p.score : (p.stats?.totalScore || 0);
     
@@ -59,6 +63,18 @@ export class MatchCardGenerator {
       };
     }
 
+    if (gameType === 'fuchsjagd') {
+      return {
+        name: p.name || 'Player',
+        col1Label: 'Role',
+        col1Val: p.stats?.isFox ? 'Fox' : 'Hunter',
+        col2Label: 'Hits',
+        col2Val: String(p.stats?.hits || 0),
+        col3Label: 'Darts',
+        col3Val: String(p.stats?.totalDarts || 0)
+      };
+    }
+
     // Default / X01
     let avg = '—';
     if (p.threeDartAvg !== undefined) {
@@ -91,7 +107,7 @@ export class MatchCardGenerator {
     if (!match) return '';
 
     const winnerName = match.winner?.name || (match.players?.find(p => p.won)?.name) || match.players?.[0]?.name || 'Winner';
-    const modeName = match.gameType ? match.gameType.toUpperCase() : 'DARTS';
+    const modeName = this.modeLabel(match.gameType);
     const dateStr = new Date(match.date || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
     let lines = [
@@ -141,7 +157,7 @@ export class MatchCardGenerator {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     const dateStr = new Date(match.date || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-    ctx.fillText(`Mode: ${(match.gameType || 'Darts').toUpperCase()} • ${dateStr}`, 40, 90);
+    ctx.fillText(`Mode: ${this.modeLabel(match.gameType)} • ${dateStr}`, 40, 90);
 
     // Winner Banner
     ctx.fillStyle = '#1e293b';

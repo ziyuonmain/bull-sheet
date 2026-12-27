@@ -687,6 +687,52 @@ export class Scoreboard {
     this.container.innerHTML = html;
   }
 
+  renderFuchsjagd(game) {
+    const active = game.getActivePlayer();
+    const remaining = game.hitsRemaining(active);
+    this.container.innerHTML = `
+      <div class="scoreboard-fox">
+        <div class="hero-player-card">
+          <div class="hero-player-name">
+            <span class="pill-stat">${active.isFox ? '🦊 Fox' : '🏹 Hunter'}</span>
+            <h2></h2>
+            ${active.isBot ? '<span class="bot-badge">BOT</span>' : ''}
+          </div>
+          <div class="fox-aim" aria-live="polite">
+            <button type="button" id="btn-fox-hit" ${active.isBot || game.turnDarts.length === 3 ? 'disabled' : ''}>
+              Hit <strong class="fox-target">${game.getCurrentTarget().label}</strong>
+            </button>
+            <span>${remaining} ${remaining === 1 ? 'hit' : 'hits'} to ${active.isFox ? 'escape' : 'catch'}</span>
+          </div>
+          <div class="hero-turn-darts">
+            ${[0, 1, 2].map(i => {
+              const dart = game.turnDarts[i];
+              return `<div class="dart-slot ${dart?.hit ? 'filled' : ''}"><strong class="dart-slot-val">${dart?.label || '—'}</strong></div>`;
+            }).join('')}
+          </div>
+          ${this.renderNextPlayerBanner(game)}
+        </div>
+        <div class="multiplayer-strip-container">
+          <div class="multiplayer-strip">
+            ${game.players.map(p => `
+              <div class="player-mini-card ${p === active ? 'is-active' : ''}">
+                <div class="mini-name"></div>
+                <div class="fox-position">
+                  <strong>${game.getCurrentTarget(p).label}</strong>
+                  <span>${p.isFox ? `Fox · ${p.hits}/20` : `${game.hitsRemaining(p)} behind`}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    this.container.querySelector('h2').textContent = active.name;
+    this.container.querySelectorAll('.mini-name').forEach((el, i) => {
+      el.textContent = game.players[i].name;
+    });
+  }
+
   renderAroundClock(game) {
     const active = game.getActivePlayer();
 

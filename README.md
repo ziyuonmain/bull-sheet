@@ -30,7 +30,7 @@ Designed to run on a phone or tablet at the oche. Or honestly, a laptop on the k
 
 ## ✨ What It Does
 
-### 10 Game Modes
+### 11 Game Modes
 
 | Mode | What It Is |
 | :--- | :--- |
@@ -41,6 +41,7 @@ Designed to run on a phone or tablet at the oche. Or honestly, a laptop on the k
 | **Elimination** | Beat the previous player's 3-dart total or lose a life |
 | **Shanghai** | Sequential rounds, instant win if you hit single + double + treble in one turn |
 | **Around the Clock** | Race from 1 → 20 → Bull, with double/treble jumps |
+| **[Fox Hunt](https://www.darts1.de/dart-spiele/fuchsjagd.php)** | The fox races clockwise from D18. Hunters chase from D20. Choose singles, doubles or trebles and change the route. |
 | **Bob's 27** | The classic doubles training drill (start at 27, hit your doubles or lose points) |
 | **Highscore** | Fixed-round scoring practice (5, 7, or 10 rounds) |
 | **Shooter** | Random target accuracy drill |
@@ -51,13 +52,23 @@ Designed to run on a phone or tablet at the oche. Or honestly, a laptop on the k
 
 Toggle between them mid-game with the 🎯 button.
 
+### Match lineup
+
+Open **Roster** to select several saved players, then tap **Done**. New players join in selection order. Guests and bots keep their places and count toward the eight-player limit. Use **Add player** for guests and bots. Search appears when the roster has more than eight saved players.
+
+Use **Manage roster** to edit or delete a profile. Past match records keep their original names. Closing the dialog without tapping **Done** discards your changes.
+
 ### Caller Voice Packs
 Three pre-recorded audio caller packs with score announcements:
 - **🎙️ Russ Bray** ("The Voice")
 - **🎯 George Noble**
 - **🎩 British Referee**
 
-Volume control and mute toggle in settings.
+In **Settings → Sound & Feedback**, adjust master volume, switch sound effects on or off and control vibration for dart hits and undo on supported devices.
+
+In **Settings → Referee**, enable or disable the caller and preview the selected voice. Game shots play in all modes with the referee enabled. Optional player turn announcements use your browser’s speech synthesis.
+
+For **X01, Highscore and Elimination**, choose **Off**, **Each dart**, **End of turn** (default), or **Both**. This preference is shared across the three modes. Other modes omit numeric calls and hide this option during play. Some totals above 60 require an internet connection because only selected high scores are bundled.
 
 ### AI Opponents
 Five bot difficulty profiles for solo practice:
@@ -121,6 +132,8 @@ npm start
 # Run full test suite
 npm test
 ```
+
+Open [the local sample preview](http://localhost:8080/?preview=1) for six saved players and 16 matches. The preview stores its data separately from [normal play](http://localhost:8080/). Refreshing keeps your changes.
 
 For project architecture, test suite organization, and contributor guidelines, see [**CONTRIBUTING.md**](CONTRIBUTING.md).
 

@@ -132,6 +132,8 @@ test.describe('BullSheet Web App & Chrome Extension E2E Suite', () => {
     // Ensure we are on setup view
     await expect(page.locator('#view-setup')).toHaveClass(/active/);
 
+    await page.locator('#view-setup #btn-add-player').click();
+
     // Verify drag handle exists on player item
     const dragHandle = page.locator('.roster-drag-handle').first();
     await expect(dragHandle).toBeVisible();
@@ -156,6 +158,96 @@ test.describe('BullSheet Web App & Chrome Extension E2E Suite', () => {
     // Now player #1 should be Beta and player #2 should be Alpha
     await expect(page.locator('.player-name-input').nth(0)).toHaveValue('Beta');
     await expect(page.locator('.player-name-input').nth(1)).toHaveValue('Alpha');
+  });
+
+  test('lineup offers Save after player type only for new human names', async ({ page }) => {
+    await page.goto('/');
+    const setup = page.locator('#view-setup');
+    const add = setup.locator('#btn-add-player');
+    const rows = setup.locator('#setup-player-list .roster-item');
+    const row = rows.first();
+    const name = row.locator('.player-name-input');
+    const save = row.locator('.btn-save-to-roster');
+    await expect(save).toBeHidden();
+    await add.click();
+    await expect(rows.last().locator('.btn-save-to-roster')).toBeHidden();
+    await name.fill('  ');
+    await expect(save).toBeHidden();
+    await name.fill('Alex');
+    await expect(save).toBeVisible();
+    await row.locator('.bot-profile-select').selectOption('bullshitter');
+    await expect(save).toBeHidden();
+    await row.locator('.bot-profile-select').selectOption('');
+    await expect(name).toHaveValue('Alex');
+    await expect(save).toBeVisible();
+
+    for (const width of [320, 390, 600, 601, 763, 820, 1024, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      const fits = await row.evaluate(el => {
+        const [input, type, save, remove] = [...el.querySelectorAll('input, select, button')]
+          .map(control => control.getBoundingClientRect());
+        return el.scrollWidth <= el.clientWidth &&
+          [input, type, save, remove].every(rect => rect.width >= 44 && rect.height >= 44) &&
+          (input.right <= type.left || input.bottom <= type.top) &&
+          type.right <= save.left && save.right <= remove.left;
+      });
+      expect(fits, String(width)).toBe(true);
+    }
+    await save.click();
+    await expect(save).toBeHidden();
+    await setup.locator('#btn-open-roster-manager').click();
+    const roster = page.locator('#modal-roster-manager');
+    await expect(roster.getByRole('checkbox', { name: 'Alex' })).toBeChecked();
+    await roster.getByRole('button', { name: 'Done' }).click();
+    await name.fill(' ALEX ');
+    await expect(save).toBeHidden();
+    await name.fill('Player 1');
+    await expect(save).toBeHidden();
+    for (let i = 2; i < 8; i++) await add.click();
+    await expect(rows).toHaveCount(8);
+    await expect(setup.locator('.btn-save-to-roster:visible')).toHaveCount(0);
+    await expect(add).toBeDisabled();
+    await rows.last().locator('.btn-remove-player').click();
+    await expect(add).toBeEnabled();
+  });
+
+  test('lineup keeps human and bot names separate across difficulty changes', async ({ page }) => {
+    await page.setViewportSize({ width: 763, height: 1309 });
+    await page.goto('/');
+    const setup = page.locator('#view-setup');
+    const names = setup.locator('.player-name-input');
+    const types = setup.locator('.bot-profile-select');
+    await expect(setup.locator('.saved-roster-quick-bar')).toHaveCount(0);
+    await setup.locator('#btn-add-player').click();
+    await types.nth(1).selectOption('bullshitter');
+    await setup.locator('#btn-add-player').click();
+    await expect(names.nth(2)).toHaveValue('Player 3');
+    await types.nth(1).selectOption('');
+    await expect(names.nth(1)).toHaveValue('Player 2');
+    await names.nth(1).fill('Alex');
+    await types.nth(1).selectOption('bullshitter');
+    await expect(names.nth(1)).toHaveValue('Beginner bot 1');
+    await expect(types.nth(2)).toHaveValue('');
+    await types.nth(2).selectOption('pub_regular');
+    await expect(names.nth(2)).toHaveValue('Casual bot 1');
+    await types.nth(2).selectOption('bullshitter');
+    await expect(names.nth(2)).toHaveValue('Beginner bot 2');
+    await names.nth(1).fill('Dart Vader');
+    await types.nth(1).selectOption('machine180');
+    await expect(names.nth(1)).toHaveValue('Dart Vader');
+    await types.nth(1).selectOption('');
+    await expect(names.nth(1)).toHaveValue('Alex');
+    await types.nth(1).selectOption('pub_regular');
+    await expect(names.nth(1)).toHaveValue('Dart Vader');
+    await page.setViewportSize({ width: 320, height: 700 });
+    expect(await names.nth(2).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    for (const row of await setup.locator('.roster-item').all()) {
+      expect(await row.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    await setup.locator('[data-mode="fuchsjagd"]').click();
+    await expect(setup.locator('#opt-fox option')).toHaveText(['1. Player 1', '2. Dart Vader', '3. Beginner bot 2']);
+    await setup.locator('#btn-start-match').click();
+    await expect(page.locator('#view-game .mini-name')).toHaveText(['Player 1', 'Dart Vader', 'Beginner bot 2']);
   });
 
   test('07: switch between all 3 input views (Board, Keypad, Numpad) and throw darts via Numpad', async ({ page }) => {
@@ -224,8 +316,9 @@ test.describe('BullSheet Web App & Chrome Extension E2E Suite', () => {
     await page.locator('#game-mode-display').click();
     const rulesModal = page.locator('#modal-rules');
     await expect(rulesModal).toHaveClass(/active/);
-    await expect(page.locator('#rules-modal-title')).toContainText('X01 Darts');
-    await expect(page.locator('#rules-modal-objective')).toContainText('Reduce score from your starting total');
+    await expect(rulesModal.locator('#rules-modal-title')).toHaveText('🎯 X01 Darts');
+    await expect(rulesModal.locator('#rules-modal-objective')).toContainText('501');
+    await expect(rulesModal).not.toContainText('301');
 
     // Close rules modal
     await page.locator('#modal-rules .modal-close').first().click();
@@ -298,25 +391,16 @@ test.describe('BullSheet Web App & Chrome Extension E2E Suite', () => {
     await page.locator('#modal-setting-theme').selectOption('neon');
     await expect(page.locator('body')).toHaveClass(/theme-neon/);
 
-    // Test Audio Mode sub-control visibility inside in-game settings modal
-    const modalAudioSel = page.locator('#modal-setting-audio-mode');
-    const modalVolumeGroup = page.locator('#modal-volume-group');
-    const modalVoiceGroup = page.locator('#modal-ref-voice-group');
-
-    // 1. Mute -> Volume and Voice groups are hidden
-    await modalAudioSel.selectOption('muted');
-    await expect(modalVolumeGroup).toBeHidden();
-    await expect(modalVoiceGroup).toBeHidden();
-
-    // 2. SFX Only -> Volume visible, Voice group hidden
-    await modalAudioSel.selectOption('sound_only');
-    await expect(modalVolumeGroup).toBeVisible();
-    await expect(modalVoiceGroup).toBeHidden();
-
-    // 3. Ref Voice -> Volume and Voice group both visible
-    await modalAudioSel.selectOption('ref_voice');
-    await expect(modalVolumeGroup).toBeVisible();
-    await expect(modalVoiceGroup).toBeVisible();
+    const voice = settingsModal.getByRole('switch', { name: 'Referee voice' });
+    const effects = settingsModal.getByRole('switch', { name: 'Sound effects' });
+    await voice.uncheck();
+    await expect(effects).toBeChecked();
+    await expect(settingsModal.locator('.voice-options')).toBeHidden();
+    await effects.uncheck();
+    await expect(settingsModal.getByRole('slider', { name: 'Master volume' })).toBeVisible();
+    await voice.check();
+    await expect(effects).not.toBeChecked();
+    await expect(settingsModal.getByLabel('Scores')).toBeVisible();
 
     // Close Settings modal via Resume Match button
     await page.locator('#btn-modal-resume-settings').click();
@@ -325,6 +409,32 @@ test.describe('BullSheet Web App & Chrome Extension E2E Suite', () => {
     // Verify game view is still active and score is still 481 (uninterrupted)
     await expect(page.locator('#view-game')).toHaveClass(/active/);
     await expect(page.locator('#hero-score-val')).toHaveText('481');
+  });
+
+  test('Rules opens as a neutral action and emphasizes only the bullet labels', async ({ page }) => {
+    await page.setViewportSize({ width: 763, height: 1309 });
+    await page.goto('/');
+    const setup = page.locator('#view-setup');
+    const rules = setup.locator('#btn-rules-setup');
+    const modal = page.locator('#modal-rules');
+    await setup.locator('[data-mode="elimination"]').click();
+    const roster = setup.locator('#btn-open-roster-manager');
+    const buttonStyle = el => {
+      const { backgroundColor, color, border, borderRadius, font, padding, height } = getComputedStyle(el);
+      return { backgroundColor, color, border, borderRadius, font, padding, height };
+    };
+    expect(await rules.evaluate(buttonStyle)).toEqual(await roster.evaluate(buttonStyle));
+    await rules.click();
+    await expect(modal.locator('#rules-modal-list li > strong')).toHaveText([
+      'Starting Lives', 'Target Score', 'Life Loss', 'Elimination'
+    ]);
+    const lastRule = modal.locator('#rules-modal-list li').last();
+    await expect(lastRule).toContainText('Elimination: Players who lose all lives');
+    await expect(lastRule.locator('strong')).toHaveCSS('font-weight', '700');
+    await modal.locator('.btn-modal-next').click();
+    await page.mouse.move(0, 0);
+    expect(await rules.evaluate(buttonStyle)).toEqual(await roster.evaluate(buttonStyle));
+    await expect(setup.locator('.game-mode-card.selected')).toHaveAttribute('data-mode', 'elimination');
   });
 
   test('11: match specifications panel title and visibility for modes without extra specs, rules modal Got It button', async ({ page }) => {
@@ -439,4 +549,50 @@ test.describe('BullSheet Web App & Chrome Extension E2E Suite', () => {
     // Verify dartboard has 0 leftover hit markers
     await expect(hitMarkers).toHaveCount(0);
   });
+});
+
+test('local preview keeps a stable roster and match history separate from normal play', async ({ page }) => {
+  await page.goto('/');
+  const setup = page.locator('#view-setup');
+  const history = page.locator('#view-stats');
+  const historyTab = page.locator('.app-header [data-target="view-stats"]');
+  const cards = history.locator('.rich-history-card');
+  await setup.locator('.player-name-input').fill('Pat');
+  await setup.locator('.btn-save-to-roster').click();
+  await setup.locator('#btn-start-match').click();
+  const game = page.locator('#view-game');
+  await game.locator('#select-input-mode').selectOption('numpad');
+  await game.locator('#dart-numpad-container .btn-quick-s20').click();
+  const regularData = () => page.evaluate(() => Object.fromEntries(
+    Object.entries(localStorage).filter(([key]) => !key.startsWith('bullsheet_preview_'))
+  ));
+  const original = await regularData();
+
+  await page.goto('/?preview=1');
+  await setup.locator('#btn-open-roster-manager').click();
+  const roster = page.locator('#modal-roster-manager');
+  await expect(roster.getByRole('checkbox')).toHaveCount(6);
+  await roster.getByRole('button', { name: 'Done' }).click();
+  await expect(setup.locator('.player-name-input')).toHaveValue('Alex');
+  await historyTab.click();
+  await expect(cards).toHaveCount(16);
+  await expect(history.locator('#history-player-filter option')).toHaveCount(7);
+  const timestamps = await history.locator('.hist-time-stamp').allTextContents();
+
+  await page.reload();
+  await historyTab.click();
+  await expect(history.locator('.hist-time-stamp')).toHaveText(timestamps);
+  for (const [mode, count] of Object.entries({ cricket: 3, split_score: 2, bobs27: 2, party: 3, x01: 6 })) {
+    await history.locator(`[data-filter="${mode}"]`).click();
+    await expect(cards).toHaveCount(count);
+  }
+  await history.locator('#history-player-filter').selectOption('Alex');
+  await expect(cards).toHaveCount(4);
+  await expect(history.locator('#lifetime-stats-grid')).toContainText('75% W');
+  await expect(history.locator('#lifetime-stats-grid')).toContainText('180');
+  expect(await regularData()).toEqual(original);
+  await page.goto('/');
+  await expect(setup.locator('.player-name-input')).toHaveValue('Pat');
+  await historyTab.click();
+  await expect(history.locator('.empty-history-box')).toBeVisible();
 });

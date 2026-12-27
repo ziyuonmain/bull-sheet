@@ -1,4 +1,4 @@
-import { test, describe, beforeEach } from 'node:test';
+import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 // Mock browser APIs for Node environment
@@ -75,6 +75,63 @@ describe('DartsCaller Audio & Speech Synchronization', () => {
     mockSynth.spokenUtterances = [];
     mockSynth.cancelledCount = 0;
     caller = new DartsCaller();
+  });
+
+  afterEach(() => caller.stop());
+
+  test('only point-scoring modes announce darts and visit totals', () => {
+    const calls = [];
+    caller.playHumanAudio = key => calls.push(key);
+    for (const mode of ['x01', 'highscore', 'elimination', 'cricket', 'split_score',
+      'shanghai', 'shooter', 'around_clock', 'killer', 'bobs27', 'fuchsjagd']) {
+      calls.length = 0;
+      const hit = { type: 'dart_recorded', dart: { score: 60 } };
+      const last = { type: 'visit_complete', lastDart: { score: 10 }, turnScore: 80 };
+      caller.announceScore(mode, 'off', last);
+      caller.announceScore(mode, 'total', hit);
+      assert.deepEqual(calls, [], mode);
+      caller.announceScore(mode, 'dart', hit);
+      caller.announceScore(mode, 'dart', last);
+      caller.announceScore(mode, 'total', last);
+      const scores = ['x01', 'highscore', 'elimination'].includes(mode);
+      assert.deepEqual(calls, scores ? ['60', '10', '80'] : [], mode);
+    }
+  });
+
+  test('Both queues the total before the next player, including a zero visit', () => {
+    caller.announceScore('x01', 'both', {
+      type: 'visit_complete', lastDart: { score: 20, effectiveScore: 0 }, turnScore: 0
+    });
+    assert.match(caller.currentAudio.src, /\/0\.mp3$/);
+    caller.callTurn('Alice');
+    caller.currentAudio.onended();
+    assert.match(caller.currentAudio.src, /\/0\.mp3$/);
+    assert.equal(caller.pendingTurnPlayer, 'Alice');
+    caller.currentAudio.onended();
+    assert.equal(caller.pendingTurnPlayer, null);
+    assert.ok(caller.pendingTurnTimeout);
+  });
+
+  test('turn announcements and score calls can be disabled while game shots still play', () => {
+    caller.announceTurns = false;
+    caller.callTurn('Lee');
+    caller.announceScore('highscore', 'off', { type: 'visit_complete', turnScore: 60 });
+    assert.equal(mockSynth.spokenUtterances.length, 0);
+    assert.equal(caller.currentAudio, null);
+    caller.callGameShot();
+    assert.match(caller.currentAudio.src, /gameshot\.mp3$/);
+  });
+
+  test('a cancelled play rejection cannot restart a muted score or its queued total', async () => {
+    const clip = caller.audioCache.get('russ_bray_26');
+    clip.play = () => Promise.reject(new Error('interrupted'));
+    caller.announceScore('x01', 'both', {
+      type: 'visit_complete', lastDart: { score: 26 }, turnScore: 100
+    });
+    caller.toggle(false);
+    await Promise.resolve();
+    assert.equal(caller.currentAudio, clip);
+    assert.equal(caller.isAudioPlaying(), false);
   });
 
   test('initializes with default voice style and volume', () => {

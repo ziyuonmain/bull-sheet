@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+#### Added
+- **🦊 Fox Hunt** for 2–8 players. Chase the fox around the board, choose a ring and route, and play again with the winner as the fox.
+
+#### Changed
+- Select multiple saved players in Roster, with search for larger lists. Manage roster lets you rename or remove profiles. The Quick Add bar has been removed.
+- Find vibration alongside volume and sound effects in Sound & Feedback. Referee settings collapse when the caller is off. About appears only on the main Settings page.
+- Control sound effects, referee voice and player turn announcements separately. Preview any of the three voices in Settings or during a match.
+- Choose score calls for each dart, the turn total, both or neither in X01, Highscore and Elimination. Other modes skip numeric calls.
+- Use Add player for friends and bots, then choose a bot difficulty in the lineup. Bots get editable names based on difficulty. Save appears only for new custom human names.
+- Rules and Roster now use the same button style. Rule headings are bold, and X01 uses 501 as an example.
+- Start with one player. Killer, Elimination and Fox Hunt show when a bot will join automatically.
+
+#### Fixed
+- Announce the points actually awarded when X01 requires a double or treble to start.
+- Keep the header icons and labels aligned across screen sizes.
+- Show Shanghai instant wins and calculate Bob’s 27 accuracy from darts thrown.
+
 ## [1.5.2] - 2026-09-01
 ### 📜 Version Badge Direct Changelog Links & Settings About Integration
 #### Added

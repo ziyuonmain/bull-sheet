@@ -19,6 +19,22 @@ describe('StatsStore Persistence', () => {
     store.clearHistory();
   });
 
+  test('defaults to visit totals and preserves legacy dart and total preferences', () => {
+    const key = 'bullsheet_settings_v1';
+    localStorage.removeItem(key);
+    assert.equal(store.loadSettings().scoreAnnouncements, 'total');
+    for (const announceTurnTotal of [false, true]) {
+      localStorage.setItem(key, JSON.stringify({ announceTurnTotal, voice: false, volume: 0 }));
+      const settings = store.loadSettings();
+      assert.equal(settings.scoreAnnouncements, announceTurnTotal ? 'both' : 'dart');
+      assert.equal(settings.announceTurns, true);
+      assert.equal(settings.voice, false);
+      assert.equal(settings.volume, 0);
+      assert.equal('announceTurnTotal' in settings, false);
+    }
+    localStorage.removeItem(key);
+  });
+
   test('saves and loads settings correctly', () => {
     store.saveSettings({ volume: 0.5, theme: 'dark' });
     const settings = store.loadSettings();
@@ -99,6 +115,26 @@ describe('StatsStore Persistence', () => {
     assert.equal(bobsStats.highScore, 150);
     assert.equal(bobsStats.totalDoublesHit, 8);
     assert.equal(bobsStats.survivedCount, 1);
+  });
+
+  test('keeps Fox Hunt roles and hits in party history without affecting X01', () => {
+    store.saveMatch({
+      gameType: 'x01',
+      players: [{ name: 'Alice', stats: { totalDarts: 15, totalScore: 501 } }]
+    });
+    store.saveMatch({
+      gameType: 'fuchsjagd',
+      players: [
+        { name: 'Alice', won: true, stats: { totalDarts: 21, isFox: true, hits: 20 } },
+        { name: 'Bob', stats: { totalDarts: 18, isFox: false, hits: 8 } }
+      ]
+    });
+    assert.deepEqual(store.loadHistory()[0].players[0].stats, { totalDarts: 21, isFox: true, hits: 20 });
+    const party = store.getAggregatedStats('Alice', 'party');
+    assert.equal(party.mostPlayedPartyGame, 'Fox Hunt (1x)');
+    assert.equal(party.wins, 1);
+    assert.equal(party.x01Avg, '—');
+    assert.equal(store.getAggregatedStats('Alice').x01Avg, '100.2');
   });
 
   test('exports and imports match history accurately', () => {
