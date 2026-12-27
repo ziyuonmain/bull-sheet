@@ -56,9 +56,9 @@ Some totals above 60 require an internet connection because only selected high s
 
 The fox races around the board while the hunters try to catch up. Choose singles, doubles, or trebles and change the route. Based on [Fuchsjagd](https://www.darts1.de/dart-spiele/fuchsjagd.php).
 
-The app has no runtime dependencies or build step.
-
 ## Development
+
+The app has no runtime dependencies or build step.
 
 ```bash
 npm start       # local server at http://localhost:8080

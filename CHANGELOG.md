@@ -30,7 +30,7 @@ and this project adheres to
 - Use Add player for friends and bots, then choose the bot difficulty in the
   lineup. Bots get editable names based on their difficulty.
 - Choose score calls for each dart, the turn total, both, or neither in X01,
-  Highscore, and Elimination. The turn total is the default for new players.
+  Highscore, and Elimination. The turn total is the default on new devices.
   Other modes skip numeric calls.
 - Moved vibration alongside volume and sound effects. Referee settings collapse
   when the caller is off.
